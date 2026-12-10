@@ -31,8 +31,9 @@ env:
 jobs:
   testflight:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    # macos-26 runners often fail to be acquired (capacity); macos-15 ships Xcode 26 too.
-    runs-on: macos-15
+    # Expo SDK 58 needs the Swift of Xcode 27 (macos-15 tops out at Xcode 26.3 and fails
+    # in expo-modules-jsi). macos-26 runners are sometimes not acquired: just re-run.
+    runs-on: macos-26
     timeout-minutes: 60
     defaults:
       run:
