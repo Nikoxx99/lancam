@@ -31,7 +31,8 @@ env:
 jobs:
   testflight:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: macos-26
+    # macos-26 runners often fail to be acquired (capacity); macos-15 ships Xcode 26 too.
+    runs-on: macos-15
     timeout-minutes: 60
     defaults:
       run:
@@ -49,8 +50,11 @@ jobs:
           cache: pnpm
           cache-dependency-path: app/pnpm-lock.yaml
 
-      - name: Xcode version
+      - name: Select the newest Xcode
         run: |
+          ls -d /Applications/Xcode*.app
+          XCODE=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE"
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
 
