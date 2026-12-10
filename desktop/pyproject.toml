@@ -1,0 +1,37 @@
+[project]
+name = "lancam-receiver"
+version = "0.1.0"
+description = "Receptor de LanCam: la cámara y el micrófono del iPhone como webcam de Windows"
+readme = "README.md"
+authors = [
+    { name = "Nicolas Echeverry", email = "nikoxx9900@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "av>=19.0.2",
+    "numpy>=2.5.5",
+    "pyvirtualcam>=0.15.0",
+    "sounddevice>=0.5.6",
+    "zeroconf>=0.154.1",
+]
+
+[project.scripts]
+lancam = "lancam_receiver:main"
+
+[project.optional-dependencies]
+preview = [
+    "opencv-python>=5.1.0.95",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "ruff>=0.17.6",
+]
+
+[tool.ruff]
+line-length = 110
+

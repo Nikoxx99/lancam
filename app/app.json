@@ -1,0 +1,37 @@
+{
+  "expo": {
+    "name": "LanCam",
+    "slug": "lancam",
+    "version": "0.1.0",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0B0B0C",
+    "platforms": [
+      "ios",
+      "web"
+    ],
+    "ios": {
+      "bundleIdentifier": "com.nikoxx99.lancam",
+      "deploymentTarget": "17.0",
+      "supportsTablet": true,
+      "requireFullScreen": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "LanCam usa la cámara para transmitirla a tu PC como webcam.",
+        "NSMicrophoneUsageDescription": "LanCam usa el micrófono para transmitir tu voz a tu PC.",
+        "NSLocalNetworkUsageDescription": "LanCam usa la red local para que tu PC encuentre este iPhone y reciba el video.",
+        "NSBonjourServices": [
+          "_lancam._tcp"
+        ],
+        "UIRequiresPersistentWiFi": true,
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-font"
+    ]
+  }
+}
