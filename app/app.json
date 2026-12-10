@@ -32,6 +32,8 @@
     },
     "plugins": [
       "expo-font"
-    ]
+    ],
+    "description": "Usa tu iPhone como webcam y micrófono de baja latencia para Windows, en 1080p a 60 fps por Wi-Fi.",
+    "githubUrl": "https://github.com/Nikoxx99/lancam"
   }
 }

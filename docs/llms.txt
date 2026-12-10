@@ -1,0 +1,33 @@
+# LanCam
+
+> LanCam is a free, open-source (MIT) app that turns an iPhone into a low-latency wireless webcam and microphone for Windows PCs over the local Wi-Fi network, in 1080p at up to 60 fps. It is an open-source alternative to DroidCam, EpocCam and Camo for iPhone users on Windows, and brings the idea of Apple's Continuity Camera to Windows.
+
+Key facts:
+
+- Platforms: iPhone with iOS 17 or later (sender app) and Windows 10 or 11 (receiver).
+- Video: H.264 encoded in hardware with Apple VideoToolbox low-latency rate control, Constrained High profile, no B-frames. 720p30, 1080p30 and 1080p60.
+- Audio: uncompressed PCM, 48 kHz mono, 5 ms hardware buffers. No codec delay.
+- Transport: TCP on port 8547 with TCP_NODELAY, a small send buffer and active frame dropping, so delay never accumulates. Bonjour service `_lancam._tcp` for automatic discovery.
+- Measured on the PC with the built-in iPhone simulator: about 5 ms from network packet to virtual camera at 1080p60, Wi-Fi time not included.
+- The iPhone app lets you choose any lens (main, ultra wide, telephoto, front, external) and any microphone (bottom, front or back iPhone mic, AirPods/Bluetooth, wired, USB), even during a call.
+- The Windows receiver publishes the video through OBS Virtual Camera and the audio to any output device, for example VB-CABLE, so Zoom, Google Meet, Microsoft Teams, Discord and OBS can use it.
+- The iPhone app is built with Expo (React Native) plus a native Swift module, and compiled in the cloud with Expo EAS, so no Mac is needed. It is not on the App Store yet.
+- Not supported yet: USB connection, macOS or Linux receivers, HEVC.
+- Author: Nicolas Echeverry (GitHub: Nikoxx99).
+
+## Docs
+
+- [README](https://github.com/Nikoxx99/lancam/blob/main/README.md): features, latency design, requirements, installation and usage.
+- [README en español](https://github.com/Nikoxx99/lancam/blob/main/README.es.md): la misma información en español.
+- [Network protocol](https://github.com/Nikoxx99/lancam/blob/main/docs/protocol.md): message format and the low-latency rules.
+- [Full text for LLMs](https://nikoxx99.github.io/lancam/llms-full.txt): this file plus the README and the protocol.
+
+## Source
+
+- [iPhone app](https://github.com/Nikoxx99/lancam/tree/main/app): Expo SDK 58 app; capture, encoding and networking live in `app/modules/lancam-stream/ios`.
+- [Windows receiver](https://github.com/Nikoxx99/lancam/tree/main/desktop): Python 3.12 command-line tool `lancam`, managed with uv.
+
+## Optional
+
+- [Website](https://nikoxx99.github.io/lancam/)
+- [Sitio en español](https://nikoxx99.github.io/lancam/es/)

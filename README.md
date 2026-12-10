@@ -1,90 +1,146 @@
-﻿# LanCam
+﻿<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/png/lancam-logo-dark.png">
+    <img src="brand/png/lancam-logo.png" alt="LanCam" width="360">
+  </picture>
+</p>
 
-Usa la cámara y el micrófono de tu iPhone como webcam y micrófono del PC con Windows, por la red local, en 1080p y con la menor latencia posible.
+<p align="center">
+  <strong>Use your iPhone as a low-latency 1080p60 webcam and microphone for Windows, over Wi-Fi.</strong><br>
+  Free and open source. Pick any lens and any mic.
+</p>
+
+<p align="center">
+  <a href="https://nikoxx99.github.io/lancam/">Website</a> ·
+  <a href="README.es.md">Español</a> ·
+  <a href="docs/protocol.md">Protocol</a> ·
+  <a href="#install">Install</a> ·
+  <a href="#faq">FAQ</a>
+</p>
+
+<p align="center">
+  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-0A84FF">
+  <img alt="iOS 17+" src="https://img.shields.io/badge/iOS-17%2B-0A84FF">
+  <img alt="Windows 10/11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0A84FF">
+  <img alt="1080p60" src="https://img.shields.io/badge/video-1080p60-0A84FF">
+</p>
+
+---
+
+**LanCam** turns an iPhone into a wireless webcam and microphone for a Windows PC on the same local network. The iPhone app captures and encodes video in hardware and streams it over Wi-Fi; a small receiver on the PC exposes it as a camera that Zoom, Google Meet, Microsoft Teams, Discord and OBS can use. It is an open-source alternative to DroidCam, EpocCam and Camo for iPhone users on Windows, and brings the idea of Apple's Continuity Camera to Windows.
 
 ```
-iPhone (app LanCam)                                PC con Windows (lancam)
-cámara ─► ISP ─► VideoToolbox H.264 ─┐            ┌─► decodificador H.264 ─► Cámara virtual (OBS Virtual Camera)
-micrófono ─► PCM 48 kHz ─────────────┴─ TCP 8547 ─┴─► colchón de 40 ms ─► salida de audio (p. ej. VB-CABLE)
-                         Bonjour _lancam._tcp ──────► descubrimiento automático
+iPhone (LanCam app)                                 Windows PC (lancam receiver)
+camera ─► ISP ─► VideoToolbox H.264 ─┐             ┌─► H.264 decoder ─► virtual webcam (OBS Virtual Camera)
+mic ─► PCM 48 kHz ────────────────────┴─ TCP 8547 ─┴─► 40 ms jitter buffer ─► audio output (e.g. VB-CABLE)
+                         Bonjour _lancam._tcp ───────► automatic discovery
 ```
 
-| Carpeta              | Qué es                                                                      |
-| -------------------- | --------------------------------------------------------------------------- |
-| `app/`               | App de iPhone (Expo SDK 58 + módulo nativo en Swift `modules/lancam-stream`). |
-| `desktop/`           | Receptor de Windows en Python (`uv`): cámara virtual, audio y simulador.     |
-| `docs/protocol.md`   | Protocolo de red.                                                           |
+## Features
 
-## Qué hace hoy
+- **Camera selector:** main, ultra wide, telephoto, front, the auto-switching dual/triple cameras and external cameras. Switch during a call without dropping it.
+- **Microphone selector:** the iPhone's bottom, front or back mic (cardioid), AirPods and other Bluetooth headsets, wired or USB mics.
+- **720p30, 1080p30 and 1080p60**, limited to what each lens supports.
+- **Automatic discovery:** the PC finds the iPhone on the Wi-Fi with Bonjour, or connect by IP.
+- **Screen dimming** to save battery while streaming.
 
-- Elegir cámara (principal, ultra gran angular, teleobjetivo, frontal y las virtuales que cambian solas) y micrófono (inferior, frontal o trasero del iPhone, AirPods, cableado o USB) desde la app, también en plena transmisión.
-- 720p30, 1080p30 y 1080p60 (si la cámara lo soporta).
-- El PC encuentra el iPhone solo (Bonjour) o con `--host`.
-- Pantalla atenuada para ahorrar batería mientras transmite.
+## Built for latency
 
-## Optimizaciones de latencia
+**On the iPhone**
 
-**iPhone**
+- Native 4:2:0 video-range capture: frames go from the image signal processor to the hardware encoder with zero copies or conversions.
+- VideoToolbox with **low-latency rate control**, Constrained High profile, **no B-frames**, real-time priority and speed over quality.
+- Bitrate cap of 1.5× the average in any 1 s window, so bursts never flood the Wi-Fi.
+- Video stabilization off (it buffers frames), late frames discarded, fixed frame rate.
+- Encodes only while a PC is connected: no heat or battery spent while idle.
+- Custom TCP socket: `TCP_NODELAY`, ~80 ms send buffer and the Wi-Fi *video* service class (WMM AC_VI).
+- Congestion control: if more than ~120 ms is queued it drops stale frames, requests a keyframe and lowers the bitrate by 25 %, then recovers on its own.
+- Uncompressed PCM audio (no codec delay) with 5 ms hardware buffers.
 
-- Formato de captura nativo 4:2:0 de rango video: el ISP le entrega el cuadro al codificador por hardware sin copias ni conversiones.
-- VideoToolbox con *low-latency rate control*, perfil Constrained High, sin reordenamiento de cuadros (sin B-frames), tiempo real y prioridad de velocidad.
-- Tope de bitrate de 1,5× el promedio en cualquier ventana de 1 s, para que los picos no llenen el Wi-Fi.
-- Estabilización apagada (agrega cuadros de retraso), `alwaysDiscardsLateVideoFrames`, fps fijos.
-- Solo codifica cuando hay un PC conectado: sin calor ni batería en espera.
-- Socket TCP propio: `TCP_NODELAY`, `SO_SNDBUF` de ~80 ms y clase de servicio *video* (cola WMM de video en el Wi-Fi).
-- Control de congestión: si la cola supera ~120 ms descarta, pide keyframe y baja el bitrate; lo recupera solo.
-- Audio PCM sin compresión (0 ms de códec), buffers de hardware de 5 ms.
+**On the PC**
 
-**PC**
+- Slice-threaded decoding (no frame-threading delay) with `LOW_DELAY` and `FAST` flags: about 0.4 ms per 1080p frame.
+- Frames go to the virtual camera as I420, never converted to RGB.
+- Drops and asks for a keyframe instead of falling behind. Optional GPU decoding with `--hwaccel d3d11va`.
 
-- Decodificación con hilos por *slice* (no por cuadro), `LOW_DELAY` y `FAST`; ~0,4 ms por cuadro 1080p en este PC.
-- Entrega a la cámara virtual en I420 sin convertir a RGB.
-- Descarta en vez de atrasarse y pide keyframe al iPhone.
-- Decodificación por GPU opcional con `--hwaccel d3d11va`.
+Measured with the built-in iPhone simulator: **1080p60 steady, 0 dropped frames, about 5 ms from packet to virtual camera** (Wi-Fi time not included).
 
-Medido en este PC con el iPhone simulado: **1080p60 estable, 0 cuadros descartados, ~5 ms** entre captura y cámara virtual (sin contar el Wi-Fi).
+## Requirements
 
-## Requisitos
+- **PC:** Windows 10 or 11, [uv](https://docs.astral.sh/uv/) and [OBS Studio](https://obsproject.com/) (it installs *OBS Virtual Camera*). To use the iPhone mic in other apps: [VB-CABLE](https://vb-audio.com/Cable/).
+- **iPhone:** iOS 17 or later with the LanCam app (built in the cloud with Expo EAS, no Mac required).
+- Both on the same network. Best results with the PC wired to the router and the iPhone on 5 GHz or 6 GHz Wi-Fi.
 
-- **PC:** Windows 10/11, [uv](https://docs.astral.sh/uv/), [OBS Studio](https://obsproject.com/) (instala «OBS Virtual Camera»). Para usar el micrófono del iPhone en otras apps: [VB-CABLE](https://vb-audio.com/Cable/).
-- **iPhone:** iOS 17 o superior y la app LanCam instalada (se compila en la nube con EAS; no hace falta Mac).
-- Los dos en la misma red. Mejor si el PC va por cable al router y el iPhone en Wi-Fi de 5 GHz o 6 GHz.
+## Install
 
-## Uso
+```powershell
+winget install OBSProject.OBSStudio
+winget install astral-sh.uv
+git clone https://github.com/Nikoxx99/lancam.git
+cd lancam/desktop
+uv sync
+```
+
+Build and install the iPhone app (needs an Expo account and an Apple Developer account):
+
+```powershell
+cd app
+pnpm install
+pnpm dlx eas-cli login
+pnpm dlx eas-cli build --profile simulator --platform ios   # compile check, no Apple credentials
+pnpm dlx eas-cli build --profile preview --platform ios     # installable build for your registered iPhone
+```
+
+## Usage
 
 ```powershell
 cd desktop
-uv sync
-uv run lancam                                   # busca el iPhone y publica la cámara virtual
-uv run lancam --audio-device "CABLE Input"      # el micrófono del iPhone queda como «CABLE Output»
-uv run lancam --host 192.168.1.34 --preview     # IP fija y ventana de vista previa
-uv run lancam audio-devices                     # salidas de audio disponibles
+uv run lancam                                   # find the iPhone and publish the virtual camera
+uv run lancam --audio-device "CABLE Input"      # iPhone mic shows up as "CABLE Output" in other apps
+uv run lancam --host 192.168.1.34 --preview     # fixed IP plus a preview window
+uv run lancam audio-devices                     # list audio outputs
 ```
 
-Luego en Zoom, Meet, Teams u OBS elige la cámara «OBS Virtual Camera».
+Then choose **OBS Virtual Camera** as the camera in Zoom, Meet, Teams or OBS.
 
-Sin iPhone a mano, simula uno:
+No iPhone at hand? Simulate one:
 
 ```powershell
 uv run lancam fake-phone --fps 60 --bitrate 16   # terminal 1
 uv run lancam --host 127.0.0.1                    # terminal 2
 ```
 
-## Compilar la app de iPhone
+## Project layout
 
-```powershell
-cd app
-pnpm install
-pnpm dlx eas-cli login
-pnpm dlx eas-cli build --profile simulator --platform ios   # comprueba que compila (sin credenciales de Apple)
-pnpm dlx eas-cli build --profile preview --platform ios     # instalable en tu iPhone (registra el dispositivo)
-```
+| Folder             | What it is                                                                     |
+| ------------------ | ------------------------------------------------------------------------------ |
+| `app/`             | iPhone app: Expo SDK 58 plus the native Swift module `modules/lancam-stream`.   |
+| `desktop/`         | Windows receiver in Python (uv): virtual camera, audio and the iPhone simulator. |
+| `docs/`            | Network protocol and the website (GitHub Pages).                               |
+| `brand/`           | Logo, app icon and social images (SVG sources plus the render script).         |
+| `site/`            | Website generator (English and Spanish from one template).                     |
 
-Para iterar la interfaz sin iPhone: `pnpm web` usa un simulador del módulo nativo en el navegador.
+## FAQ
 
-## Pendiente
+**Is LanCam free?** Yes. MIT licensed, no ads, watermarks or resolution limits.
 
-- Instalador del receptor para Windows (hoy es una herramienta de línea de comandos).
-- Cámara virtual propia de Windows 11 (`MFCreateVirtualCamera`) para no depender de OBS.
-- HEVC opcional y 4K30 para cámaras que lo soporten.
-- Conexión por USB.
+**Do I need a Mac?** No. The iPhone app is compiled in the cloud with Expo EAS from Windows. Installing it on your iPhone needs an Apple Developer account.
+
+**Is it on the App Store?** Not yet. LanCam is in early development; for now you build and install it yourself.
+
+**How is it different from DroidCam, EpocCam or Camo?** It is open source, made only for the local network and tuned for latency: hardware H.264 without B-frames, uncompressed audio, and a sender that drops frames instead of building up delay. You can also pick any of the iPhone's lenses and microphones.
+
+**Is this Continuity Camera for Windows?** Same idea. Continuity Camera works with Macs; LanCam brings iPhone-as-webcam to Windows PCs.
+
+**Does it work over USB?** Not yet; Wi-Fi only for now.
+
+## Roadmap
+
+- Windows installer for the receiver (today it is a command-line tool).
+- Native Windows 11 virtual camera (`MFCreateVirtualCamera`) so OBS is not required.
+- Optional HEVC and 4K30 on cameras that support it.
+- USB connection.
+
+## License
+
+[MIT](LICENSE) © Nicolas Echeverry
