@@ -534,8 +534,13 @@ static void log_stats(struct lancam *s)
 	LONG64 lat_sum = InterlockedExchange64(&s->latency_sum_us, 0);
 	LONG lat_n = InterlockedExchange(&s->latency_samples, 0);
 	s->stats_start = now;
-	blog(LOG_INFO, "[lancam] %dx%d | in %.1f fps | out %.1f fps | dropped %ld | latency ~%lld ms", s->width,
-	     s->height, in / secs, out / secs, dropped, lat_n ? (long long)(lat_sum / lat_n / 1000) : -1LL);
+	char latency[64];
+	if (lat_n)
+		snprintf(latency, sizeof(latency), "~%lld ms", (long long)(lat_sum / lat_n / 1000));
+	else /* the phone's clock is ahead of the PC's: capture-to-display time can't be measured */
+		snprintf(latency, sizeof(latency), "unknown (clocks not in sync)");
+	blog(LOG_INFO, "[lancam] %dx%d | in %.1f fps | out %.1f fps | dropped %ld | latency %s", s->width, s->height,
+	     in / secs, out / secs, dropped, latency);
 }
 
 static void run_session(struct lancam *s, SOCKET sock)
