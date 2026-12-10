@@ -4,9 +4,13 @@ import type { ViewProps } from 'react-native';
 
 export type CameraPosition = 'front' | 'back' | 'external';
 
+export type CameraLens = 'ultraWide' | 'wide' | 'telephoto' | 'dual' | 'dualWide' | 'triple' | 'front' | 'external';
+
 export type Camera = {
   id: string;
   name: string;
+  /** Older builds of the native module don't send it; the UI falls back to the position. */
+  lens?: CameraLens;
   position: CameraPosition;
   supports1080p30: boolean;
   supports1080p60: boolean;
