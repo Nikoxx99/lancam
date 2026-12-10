@@ -20,12 +20,12 @@
 
 ---
 
-**LanCam** convierte el iPhone en una webcam y un micrófono inalámbricos para un PC con Windows en la misma red local. La app del iPhone captura y codifica el video por hardware y lo transmite por Wi-Fi; un receptor pequeño en el PC lo publica como una cámara que Zoom, Google Meet, Microsoft Teams, Discord y OBS pueden usar. Es una alternativa de código abierto a DroidCam, EpocCam y Camo para quienes tienen iPhone y Windows, y lleva la idea de la Cámara de Continuidad de Apple a Windows.
+**LanCam** convierte el iPhone en una webcam y un micrófono inalámbricos para un PC con Windows en la misma red local. La app del iPhone captura y codifica el video por hardware y lo transmite por Wi-Fi; un plugin de OBS Studio lo recibe en el PC y la cámara virtual de OBS lo lleva a Zoom, Google Meet, Microsoft Teams y Discord. Es una alternativa de código abierto a DroidCam, EpocCam y Camo para quienes tienen iPhone y Windows, y lleva la idea de la Cámara de Continuidad de Apple a Windows.
 
 ```
-iPhone (app LanCam)                                PC con Windows (lancam)
-cámara ─► ISP ─► VideoToolbox H.264 ─┐            ┌─► decodificador H.264 ─► cámara virtual (OBS Virtual Camera)
-micrófono ─► PCM 48 kHz ─────────────┴─ TCP 8547 ─┴─► colchón de 40 ms ─► salida de audio (p. ej. VB-CABLE)
+iPhone (app LanCam)                                PC con Windows (OBS + plugin LanCam)
+cámara ─► ISP ─► VideoToolbox H.264 ─┐            ┌─► decodificador H.264 ─► fuente «iPhone (LanCam)» ─► OBS Virtual Camera
+micrófono ─► PCM 48 kHz ─────────────┴─ TCP 8547 ─┴─► audio de la fuente ─► mezclador de OBS (monitor a VB-CABLE para otras apps)
                          Bonjour _lancam._tcp ──────► descubrimiento automático
 ```
 
@@ -60,21 +60,21 @@ Medido con el iPhone simulado: **1080p60 estable, 0 cuadros descartados, unos 5 
 
 ## Requisitos
 
-- **PC:** Windows 10 u 11, [uv](https://docs.astral.sh/uv/) y [OBS Studio](https://obsproject.com/) (instala *OBS Virtual Camera*). Para usar el micrófono del iPhone en otras apps: [VB-CABLE](https://vb-audio.com/Cable/).
-- **iPhone:** iOS 17 o superior con la app LanCam (se compila en la nube con Expo EAS, sin Mac).
+- **PC:** Windows 10 u 11 y [OBS Studio](https://obsproject.com/) 32 o más nuevo. Para usar el micrófono del iPhone en otras apps: [VB-CABLE](https://vb-audio.com/Cable/).
+- **iPhone:** iOS 17 o superior con la app LanCam.
 - Los dos en la misma red. Mejor con el PC por cable al router y el iPhone en Wi-Fi de 5 GHz o 6 GHz.
 
 ## Instalación
 
+**Plugin de OBS.** Cierra OBS y ejecuta en PowerShell (no pide permisos de administrador):
+
 ```powershell
-winget install OBSProject.OBSStudio
-winget install astral-sh.uv
-git clone https://github.com/Nikoxx99/lancam.git
-cd lancam/desktop
-uv sync
+irm https://raw.githubusercontent.com/Nikoxx99/lancam/main/obs-plugin/scripts/get.ps1 | iex
 ```
 
-Compila e instala la app del iPhone (necesitas cuenta de Expo y de Apple Developer):
+Copia el plugin en `C:\ProgramData\obs-studio\plugins\lancam`. También puedes bajar `lancam-obs-windows-x64.zip` de [Releases](https://github.com/Nikoxx99/lancam/releases), descomprimirlo y ejecutar `install.ps1`. Para compilarlo tú mismo, mira [`obs-plugin/`](obs-plugin/README.md).
+
+**App del iPhone.** Cada push a `main` que toca `app/` compila la app en un runner macOS de GitHub y la sube a TestFlight (`.github/workflows/ios-testflight.yml`). Para compilarla con Expo EAS (necesitas cuenta de Expo y de Apple Developer):
 
 ```powershell
 cd app
@@ -88,22 +88,42 @@ Para iterar la interfaz sin iPhone: `pnpm web` usa un simulador del módulo nati
 
 ## Uso
 
+1. Abre LanCam en el iPhone.
+2. En OBS: **Fuentes > + > iPhone (LanCam)**. Encuentra el iPhone en tu Wi-Fi por su cuenta; si no aparece, escribe su IP en las propiedades de la fuente.
+3. Para Zoom, Meet o Teams, pulsa **Iniciar cámara virtual** en OBS y elige **OBS Virtual Camera** allá.
+
+El micrófono del iPhone llega como audio de la fuente. Para que otras apps lo escuchen, en OBS pon **Ajustes > Audio > Dispositivo de monitoreo** en *CABLE Input*, deja la fuente en *Monitorear y emitir* en **Propiedades avanzadas de audio** y elige *CABLE Output* como micrófono en la otra app.
+
+### Receptor de línea de comandos (Python)
+
+El receptor `lancam` de `desktop/` hace lo mismo sin abrir OBS (igual usa el driver de la cámara virtual de OBS) y trae el iPhone simulado de las pruebas. Necesita [uv](https://docs.astral.sh/uv/):
+
 ```powershell
 cd desktop
+uv sync
 uv run lancam                                   # busca el iPhone y publica la cámara virtual
 uv run lancam --audio-device "CABLE Input"      # el micrófono del iPhone queda como «CABLE Output»
 uv run lancam --host 192.168.1.34 --preview     # IP fija y ventana de vista previa
 uv run lancam audio-devices                     # salidas de audio disponibles
 ```
 
-Luego elige **OBS Virtual Camera** como cámara en Zoom, Meet, Teams u OBS.
-
-¿Sin iPhone a mano? Simula uno:
+¿Sin iPhone a mano? Simula uno; el plugin de OBS también lo encuentra:
 
 ```powershell
 uv run lancam fake-phone --fps 60 --bitrate 16   # terminal 1
-uv run lancam --host 127.0.0.1                    # terminal 2
+uv run lancam --host 127.0.0.1                    # terminal 2 (o agrega la fuente en OBS)
 ```
+
+## Estructura
+
+| Carpeta            | Qué es                                                                          |
+| ------------------ | ------------------------------------------------------------------------------- |
+| `app/`             | App del iPhone: Expo SDK 58 y el módulo nativo en Swift `modules/lancam-stream`. |
+| `obs-plugin/`      | Plugin de fuente para OBS Studio en C: descubrimiento Bonjour, H.264 y audio.   |
+| `desktop/`         | Receptor de Windows en Python (uv): cámara virtual, audio y el iPhone simulado. |
+| `docs/`            | Protocolo de red y el sitio web (GitHub Pages).                                 |
+| `brand/`           | Logo, ícono de la app e imágenes para redes (SVG y el script que los exporta).  |
+| `site/`            | Generador del sitio (inglés y español desde una sola plantilla).                |
 
 ## Preguntas frecuentes
 
@@ -121,7 +141,6 @@ uv run lancam --host 127.0.0.1                    # terminal 2
 
 ## Pendiente
 
-- Instalador del receptor para Windows (hoy es una herramienta de línea de comandos).
 - Cámara virtual propia de Windows 11 (`MFCreateVirtualCamera`) para no depender de OBS.
 - HEVC opcional y 4K30 en las cámaras que lo soporten.
 - Conexión por USB.

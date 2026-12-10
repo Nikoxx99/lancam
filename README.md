@@ -27,12 +27,12 @@
 
 ---
 
-**LanCam** turns an iPhone into a wireless webcam and microphone for a Windows PC on the same local network. The iPhone app captures and encodes video in hardware and streams it over Wi-Fi; a small receiver on the PC exposes it as a camera that Zoom, Google Meet, Microsoft Teams, Discord and OBS can use. It is an open-source alternative to DroidCam, EpocCam and Camo for iPhone users on Windows, and brings the idea of Apple's Continuity Camera to Windows.
+**LanCam** turns an iPhone into a wireless webcam and microphone for a Windows PC on the same local network. The iPhone app captures and encodes video in hardware and streams it over Wi-Fi; a plugin for OBS Studio receives it on the PC, and OBS's virtual camera makes it available to Zoom, Google Meet, Microsoft Teams and Discord. It is an open-source alternative to DroidCam, EpocCam and Camo for iPhone users on Windows, and brings the idea of Apple's Continuity Camera to Windows.
 
 ```
-iPhone (LanCam app)                                 Windows PC (lancam receiver)
-camera ─► ISP ─► VideoToolbox H.264 ─┐             ┌─► H.264 decoder ─► virtual webcam (OBS Virtual Camera)
-mic ─► PCM 48 kHz ────────────────────┴─ TCP 8547 ─┴─► 40 ms jitter buffer ─► audio output (e.g. VB-CABLE)
+iPhone (LanCam app)                                 Windows PC (OBS + LanCam plugin)
+camera ─► ISP ─► VideoToolbox H.264 ─┐             ┌─► H.264 decoder ─► "iPhone (LanCam)" source ─► OBS Virtual Camera
+mic ─► PCM 48 kHz ────────────────────┴─ TCP 8547 ─┴─► source audio ─► OBS mixer (monitor to VB-CABLE for other apps)
                          Bonjour _lancam._tcp ───────► automatic discovery
 ```
 
@@ -67,21 +67,21 @@ Measured with the built-in iPhone simulator: **1080p60 steady, 0 dropped frames,
 
 ## Requirements
 
-- **PC:** Windows 10 or 11, [uv](https://docs.astral.sh/uv/) and [OBS Studio](https://obsproject.com/) (it installs *OBS Virtual Camera*). To use the iPhone mic in other apps: [VB-CABLE](https://vb-audio.com/Cable/).
-- **iPhone:** iOS 17 or later with the LanCam app (built in the cloud with Expo EAS, no Mac required).
+- **PC:** Windows 10 or 11 and [OBS Studio](https://obsproject.com/) 32 or later. To use the iPhone mic in other apps: [VB-CABLE](https://vb-audio.com/Cable/).
+- **iPhone:** iOS 17 or later with the LanCam app.
 - Both on the same network. Best results with the PC wired to the router and the iPhone on 5 GHz or 6 GHz Wi-Fi.
 
 ## Install
 
+**OBS plugin.** Close OBS and run in PowerShell (no admin rights needed):
+
 ```powershell
-winget install OBSProject.OBSStudio
-winget install astral-sh.uv
-git clone https://github.com/Nikoxx99/lancam.git
-cd lancam/desktop
-uv sync
+irm https://raw.githubusercontent.com/Nikoxx99/lancam/main/obs-plugin/scripts/get.ps1 | iex
 ```
 
-Build and install the iPhone app (needs an Expo account and an Apple Developer account):
+It copies the plugin to `C:\ProgramData\obs-studio\plugins\lancam`. You can also download `lancam-obs-windows-x64.zip` from [Releases](https://github.com/Nikoxx99/lancam/releases), unzip it and run `install.ps1`. To build it yourself, see [`obs-plugin/`](obs-plugin/README.md).
+
+**iPhone app.** Every push to `main` that touches `app/` builds the app on a GitHub macOS runner and uploads it to TestFlight (`.github/workflows/ios-testflight.yml`). To build it with Expo EAS instead (needs an Expo account and an Apple Developer account):
 
 ```powershell
 cd app
@@ -93,21 +93,30 @@ pnpm dlx eas-cli build --profile preview --platform ios     # installable build 
 
 ## Usage
 
+1. Open LanCam on the iPhone.
+2. In OBS: **Sources > + > iPhone (LanCam)**. It finds the iPhone on your Wi-Fi by itself; if it does not show up, type its IP in the source's properties.
+3. For Zoom, Meet or Teams, click **Start Virtual Camera** in OBS and choose **OBS Virtual Camera** there.
+
+The iPhone mic arrives as the source's audio. For other apps to hear it, set **Settings > Audio > Monitoring Device** to *CABLE Input*, set the source to *Monitor and Output* in **Advanced Audio Properties**, and pick *CABLE Output* as the microphone in the other app.
+
+### Command-line receiver (Python)
+
+The `lancam` receiver in `desktop/` does the same without opening OBS (it still uses OBS's virtual camera driver) and includes the iPhone simulator used in tests. It needs [uv](https://docs.astral.sh/uv/):
+
 ```powershell
 cd desktop
+uv sync
 uv run lancam                                   # find the iPhone and publish the virtual camera
 uv run lancam --audio-device "CABLE Input"      # iPhone mic shows up as "CABLE Output" in other apps
 uv run lancam --host 192.168.1.34 --preview     # fixed IP plus a preview window
 uv run lancam audio-devices                     # list audio outputs
 ```
 
-Then choose **OBS Virtual Camera** as the camera in Zoom, Meet, Teams or OBS.
-
-No iPhone at hand? Simulate one:
+No iPhone at hand? Simulate one; the OBS plugin finds it too:
 
 ```powershell
 uv run lancam fake-phone --fps 60 --bitrate 16   # terminal 1
-uv run lancam --host 127.0.0.1                    # terminal 2
+uv run lancam --host 127.0.0.1                    # terminal 2 (or add the OBS source)
 ```
 
 ## Project layout
@@ -115,6 +124,7 @@ uv run lancam --host 127.0.0.1                    # terminal 2
 | Folder             | What it is                                                                     |
 | ------------------ | ------------------------------------------------------------------------------ |
 | `app/`             | iPhone app: Expo SDK 58 plus the native Swift module `modules/lancam-stream`.   |
+| `obs-plugin/`      | OBS Studio source plugin in C: Bonjour discovery, H.264 decoding, audio.        |
 | `desktop/`         | Windows receiver in Python (uv): virtual camera, audio and the iPhone simulator. |
 | `docs/`            | Network protocol and the website (GitHub Pages).                               |
 | `brand/`           | Logo, app icon and social images (SVG sources plus the render script).         |
@@ -136,7 +146,6 @@ uv run lancam --host 127.0.0.1                    # terminal 2
 
 ## Roadmap
 
-- Windows installer for the receiver (today it is a command-line tool).
 - Native Windows 11 virtual camera (`MFCreateVirtualCamera`) so OBS is not required.
 - Optional HEVC and 4K30 on cameras that support it.
 - USB connection.

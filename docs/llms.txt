@@ -10,7 +10,7 @@ Key facts:
 - Transport: TCP on port 8547 with TCP_NODELAY, a small send buffer and active frame dropping, so delay never accumulates. Bonjour service `_lancam._tcp` for automatic discovery.
 - Measured on the PC with the built-in iPhone simulator: about 5 ms from network packet to virtual camera at 1080p60, Wi-Fi time not included.
 - The iPhone app lets you choose any lens (main, ultra wide, telephoto, front, external) and any microphone (bottom, front or back iPhone mic, AirPods/Bluetooth, wired, USB), even during a call.
-- The Windows receiver publishes the video through OBS Virtual Camera and the audio to any output device, for example VB-CABLE, so Zoom, Google Meet, Microsoft Teams, Discord and OBS can use it.
+- On Windows, the LanCam plugin for OBS Studio adds an "iPhone (LanCam)" source with the video and the microphone; OBS Virtual Camera takes it to Zoom, Google Meet, Microsoft Teams and Discord. A Python command-line receiver does the same without opening OBS.
 - The iPhone app is built with Expo (React Native) plus a native Swift module, and compiled in the cloud with Expo EAS, so no Mac is needed. It is not on the App Store yet.
 - Not supported yet: USB connection, macOS or Linux receivers, HEVC.
 - Author: Nicolas Echeverry (GitHub: Nikoxx99).
@@ -25,6 +25,7 @@ Key facts:
 ## Source
 
 - [iPhone app](https://github.com/Nikoxx99/lancam/tree/main/app): Expo SDK 58 app; capture, encoding and networking live in `app/modules/lancam-stream/ios`.
+- [OBS plugin](https://github.com/Nikoxx99/lancam/tree/main/obs-plugin): C source plugin for OBS Studio 32+ on Windows; install with `irm https://raw.githubusercontent.com/Nikoxx99/lancam/main/obs-plugin/scripts/get.ps1 | iex`.
 - [Windows receiver](https://github.com/Nikoxx99/lancam/tree/main/desktop): Python 3.12 command-line tool `lancam`, managed with uv.
 
 ## Optional

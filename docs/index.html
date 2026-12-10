@@ -73,6 +73,7 @@
    "programmingLanguage": [
     "Swift",
     "TypeScript",
+    "C",
     "Python"
    ],
    "license": "https://opensource.org/licenses/MIT"
@@ -85,7 +86,7 @@
      "name": "What is LanCam?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "LanCam is a free, open-source app that turns an iPhone into a wireless webcam and microphone for Windows. The iPhone app captures and encodes the video in hardware and sends it over your local Wi-Fi; a small receiver on the PC exposes it as a webcam that any app can use."
+      "text": "LanCam is a free, open-source app that turns an iPhone into a wireless webcam and microphone for Windows. The iPhone app captures and encodes the video in hardware and sends it over your local Wi-Fi; a plugin for OBS Studio receives it, and OBS's virtual camera makes it a webcam that any app can use."
      }
     },
     {
@@ -236,7 +237,7 @@
 
   <section class="chapter flip">
     <div class="wrap">
-      <div class="copy"><h2>Works wherever a webcam does.</h2><p>Windows sees LanCam as a regular camera and microphone, so Zoom, Google Meet, Teams, Discord and OBS pick it up with no plugins.</p></div>
+      <div class="copy"><h2>Works wherever a webcam does.</h2><p>LanCam is a source in OBS, and OBS&#x27;s virtual camera takes it to Zoom, Google Meet, Teams and Discord like any other webcam.</p></div>
       <div class="figure"><div class="apps"><span class="on">Zoom</span><span>Google Meet</span><span>Microsoft Teams</span><span>Discord</span><span>OBS Studio</span><span>Slack</span></div></div>
     </div>
   </section>
@@ -244,18 +245,18 @@
   <section class="section" id="setup">
     <div class="wrap">
       <h2>Set up in three steps</h2>
-      <div class="steps"><div class="step"><h3>Prepare the PC</h3><p>Install OBS Studio (it adds the virtual camera) and uv. Add VB-CABLE to use the iPhone mic in other apps.</p><pre><code>winget install OBSProject.OBSStudio
-winget install astral-sh.uv</code></pre></div><div class="step"><h3>Install the iPhone app</h3><p>Built in the cloud with Expo EAS, so you don&#x27;t need a Mac. Requires iOS 17 or later.</p><pre><code>cd app
+      <div class="steps"><div class="step"><h3>Prepare the PC</h3><p>Install OBS Studio and the LanCam plugin, no admin rights needed. Add VB-CABLE to use the iPhone mic in other apps.</p><pre><code>winget install OBSProject.OBSStudio
+irm https://raw.githubusercontent.com/Nikoxx99/lancam/main/obs-plugin/scripts/get.ps1 | iex</code></pre></div><div class="step"><h3>Install the iPhone app</h3><p>Built in the cloud with Expo EAS, so you don&#x27;t need a Mac. Requires iOS 17 or later.</p><pre><code>cd app
 pnpm install
-pnpm dlx eas-cli build -p ios --profile preview</code></pre></div><div class="step"><h3>Connect</h3><p>Open LanCam on the iPhone, then run the receiver. It finds the phone on your Wi-Fi by itself.</p><pre><code>cd desktop
-uv run lancam --audio-device &quot;CABLE Input&quot;</code></pre></div></div>
+pnpm dlx eas-cli build -p ios --profile preview</code></pre></div><div class="step"><h3>Connect</h3><p>Open LanCam on the iPhone and add the iPhone (LanCam) source in OBS. It finds the phone on your Wi-Fi by itself.</p><pre><code>OBS &gt; Sources &gt; + &gt; iPhone (LanCam)
+OBS &gt; Start Virtual Camera</code></pre></div></div>
     </div>
   </section>
 
   <section class="section" id="faq">
     <div class="wrap">
       <h2>Questions</h2>
-      <div class="faq"><details><summary>What is LanCam?</summary><p>LanCam is a free, open-source app that turns an iPhone into a wireless webcam and microphone for Windows. The iPhone app captures and encodes the video in hardware and sends it over your local Wi-Fi; a small receiver on the PC exposes it as a webcam that any app can use.</p></details><details><summary>Is LanCam free?</summary><p>Yes. It is open source under the MIT license, with no ads, watermarks or resolution limits.</p></details><details><summary>Do I need a Mac to install it?</summary><p>No. The iPhone app is built in the cloud with Expo EAS from Windows. Installing it on your own iPhone requires an Apple Developer account.</p></details><details><summary>Is it on the App Store?</summary><p>Not yet. LanCam is in early development; for now you build and install the app yourself.</p></details><details><summary>Which resolutions and frame rates does it support?</summary><p>720p at 30 fps, 1080p at 30 fps and 1080p at 60 fps, depending on the camera you pick.</p></details><details><summary>How is it different from DroidCam, EpocCam or Camo?</summary><p>LanCam is open source, built only for the local network and tuned for latency: hardware H.264 without B-frames, uncompressed audio, and a sender that drops frames instead of building up delay. You can also pick any of the iPhone&#x27;s lenses and microphones.</p></details><details><summary>Is this like Apple&#x27;s Continuity Camera?</summary><p>Similar idea, different platform. Continuity Camera works with Macs; LanCam brings the iPhone-as-webcam experience to Windows PCs.</p></details><details><summary>Does it work over USB?</summary><p>Not yet. Today it works over Wi-Fi, with the iPhone and the PC on the same network. A wired PC and 5 GHz or 6 GHz Wi-Fi give the best results.</p></details><details><summary>Which apps can use it?</summary><p>Any Windows app that lets you choose a webcam: Zoom, Google Meet, Microsoft Teams, Discord, OBS Studio, Slack and browsers.</p></details></div>
+      <div class="faq"><details><summary>What is LanCam?</summary><p>LanCam is a free, open-source app that turns an iPhone into a wireless webcam and microphone for Windows. The iPhone app captures and encodes the video in hardware and sends it over your local Wi-Fi; a plugin for OBS Studio receives it, and OBS&#x27;s virtual camera makes it a webcam that any app can use.</p></details><details><summary>Is LanCam free?</summary><p>Yes. It is open source under the MIT license, with no ads, watermarks or resolution limits.</p></details><details><summary>Do I need a Mac to install it?</summary><p>No. The iPhone app is built in the cloud with Expo EAS from Windows. Installing it on your own iPhone requires an Apple Developer account.</p></details><details><summary>Is it on the App Store?</summary><p>Not yet. LanCam is in early development; for now you build and install the app yourself.</p></details><details><summary>Which resolutions and frame rates does it support?</summary><p>720p at 30 fps, 1080p at 30 fps and 1080p at 60 fps, depending on the camera you pick.</p></details><details><summary>How is it different from DroidCam, EpocCam or Camo?</summary><p>LanCam is open source, built only for the local network and tuned for latency: hardware H.264 without B-frames, uncompressed audio, and a sender that drops frames instead of building up delay. You can also pick any of the iPhone&#x27;s lenses and microphones.</p></details><details><summary>Is this like Apple&#x27;s Continuity Camera?</summary><p>Similar idea, different platform. Continuity Camera works with Macs; LanCam brings the iPhone-as-webcam experience to Windows PCs.</p></details><details><summary>Does it work over USB?</summary><p>Not yet. Today it works over Wi-Fi, with the iPhone and the PC on the same network. A wired PC and 5 GHz or 6 GHz Wi-Fi give the best results.</p></details><details><summary>Which apps can use it?</summary><p>Any Windows app that lets you choose a webcam: Zoom, Google Meet, Microsoft Teams, Discord, OBS Studio, Slack and browsers.</p></details></div>
     </div>
   </section>
 </main>
