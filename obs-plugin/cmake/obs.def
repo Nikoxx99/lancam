@@ -1,0 +1,37 @@
+; Functions of obs.dll that the plugin calls. Add a line when the linker reports a missing
+; symbol: these names are part of the stable libobs C API.
+LIBRARY obs.dll
+EXPORTS
+  blog
+  bmalloc
+  brealloc
+  bfree
+  obs_module_load_locale
+  text_lookup_getstr
+  text_lookup_destroy
+  obs_register_source_s
+  obs_source_get_name
+  obs_source_output_video
+  obs_source_output_video2
+  obs_source_output_audio
+  obs_source_set_async_unbuffered
+  obs_data_create_from_json
+  obs_data_get_obj
+  obs_data_get_string
+  obs_data_get_int
+  obs_data_get_bool
+  obs_data_has_user_value
+  obs_data_release
+  obs_data_set_default_string
+  obs_data_set_default_int
+  obs_data_set_default_bool
+  obs_properties_create
+  obs_properties_add_text
+  obs_properties_add_list
+  obs_properties_add_button2
+  obs_properties_add_int
+  obs_properties_add_bool
+  obs_property_list_add_string
+  obs_property_set_long_description
+  os_gettime_ns
+  video_format_get_parameters_for_format

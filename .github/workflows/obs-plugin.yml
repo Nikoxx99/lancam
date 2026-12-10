@@ -1,0 +1,71 @@
+name: OBS plugin
+
+# Builds the LanCam source plugin for OBS Studio on Windows. Every run uploads the zip as an
+# artifact; pushing a tag obs-vX.Y.Z publishes it as a GitHub release (scripts/get.ps1 installs
+# the newest obs-v* release).
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ["obs-v*"]
+    paths:
+      - "obs-plugin/**"
+      - ".github/workflows/obs-plugin.yml"
+  pull_request:
+    paths:
+      - "obs-plugin/**"
+      - ".github/workflows/obs-plugin.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: obs-plugin-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Build and package
+        shell: pwsh
+        run: ./obs-plugin/scripts/build.ps1 -Package
+
+      - name: Check the DLL only links OBS, FFmpeg and Windows
+        shell: pwsh
+        run: |
+          $deps = dumpbin /nologo /dependents obs-plugin/dist/lancam/lancam.dll | Select-String '\.dll' | ForEach-Object { $_.Line.Trim() }
+          $deps
+          $unexpected = $deps | Where-Object { $_ -notmatch '^(obs|avcodec-\d+|avutil-\d+|WS2_32|DNSAPI|KERNEL32|VCRUNTIME140|api-ms-win-crt-.*)\.dll$' -and $_ -notmatch 'Dump of file' }
+          if ($unexpected) { throw "Unexpected dependencies: $unexpected" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lancam-obs-windows-x64
+          path: obs-plugin/lancam-obs-windows-x64.zip
+          retention-days: 14
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/obs-v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $notes = @"
+          Plugin de LanCam para OBS Studio 32 o más nuevo, Windows de 64 bits.
+
+          Instalación (cierra OBS antes):
+
+              irm https://raw.githubusercontent.com/Nikoxx99/lancam/main/obs-plugin/scripts/get.ps1 | iex
+
+          O descomprime el zip y ejecuta ``install.ps1``. Luego, en OBS: Fuentes > + > iPhone (LanCam).
+          "@
+          gh release create "${{ github.ref_name }}" obs-plugin/lancam-obs-windows-x64.zip --title "LanCam para OBS ${{ github.ref_name }}" --notes $notes
