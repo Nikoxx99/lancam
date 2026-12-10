@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>LanCam</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3AA0FF"/>
+      <stop offset="1" stop-color="#0A52D6"/>
+    </linearGradient>
+    <radialGradient id="glass" cx="0.38" cy="0.34" r="0.8">
+      <stop offset="0" stop-color="#2C3B57"/>
+      <stop offset="0.55" stop-color="#101727"/>
+      <stop offset="1" stop-color="#04060B"/>
+    </radialGradient>
+    <radialGradient id="iris" cx="0.4" cy="0.38" r="0.7">
+      <stop offset="0" stop-color="#7CC4FF"/>
+      <stop offset="1" stop-color="#1468E8"/>
+    </radialGradient>
+  </defs>
+  <!-- Full-bleed square: iOS applies its own corner mask. -->
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <!-- Broadcast waves -->
+  <g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-width="62">
+    <path d="M 591.5 272.9 A 330 330 0 0 1 751.1 432.5" opacity="0.95"/>
+    <path d="M 638 173.2 A 440 440 0 0 1 850.8 386" opacity="0.7"/>
+  </g>
+  <!-- Lens -->
+  <circle cx="452" cy="572" r="252" fill="#FFFFFF"/>
+  <circle cx="452" cy="572" r="198" fill="url(#glass)"/>
+  <circle cx="452" cy="572" r="96" fill="url(#iris)"/>
+  <circle cx="452" cy="572" r="38" fill="#04060B"/>
+  <circle cx="384" cy="502" r="34" fill="#FFFFFF" opacity="0.9"/>
+</svg>

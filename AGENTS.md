@@ -7,6 +7,9 @@ Convierte el iPhone en webcam y micrófono del PC con Windows por la red local, 
 - `app/`: app de iPhone. Expo SDK 58, una sola pantalla (`src/StreamScreen.tsx`). Todo lo de captura, codificación y red vive en el módulo nativo local `app/modules/lancam-stream/ios/*.swift`.
 - `desktop/`: receptor de Windows en Python 3.12 con `uv`. Entrada: `lancam` (`src/lancam_receiver/__init__.py`).
 - `docs/protocol.md`: protocolo. Si cambias el formato de un mensaje, actualiza a la vez `StreamServer.swift`, `protocol.py`, `fake_phone.py` y este documento.
+- `docs/`: además es el sitio público en GitHub Pages (`https://nikoxx99.github.io/lancam/`). `index.html`, `es/index.html`, `sitemap.xml` y `llms-full.txt` se generan con `py site/build.py`: edita el copy en `site/build.py` (inglés en la raíz, español en `/es/`), nunca el HTML. `llms.txt`, `robots.txt` y `site.css` se editan a mano; vuelve a correr el build tras tocar `site.css` para renovar el `?v=`.
+- `brand/`: logo, ícono y tarjeta social en SVG. `py brand/render.py` (con `resvg-py` y `Pillow`) regenera los PNG de `brand/png/`, `app/assets/` y `docs/`.
+- `README.md` (inglés) y `README.es.md` deben decir lo mismo.
 
 ## Comandos
 

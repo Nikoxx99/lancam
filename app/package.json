@@ -1,6 +1,24 @@
 {
   "name": "lancam-app",
   "version": "1.0.0",
+  "description": "LanCam iPhone app: stream your iPhone camera and microphone to Windows as a low-latency 1080p60 webcam over Wi-Fi.",
+  "license": "MIT",
+  "homepage": "https://nikoxx99.github.io/lancam/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Nikoxx99/lancam.git",
+    "directory": "app"
+  },
+  "keywords": [
+    "iphone",
+    "webcam",
+    "virtual-camera",
+    "expo",
+    "react-native",
+    "videotoolbox",
+    "low-latency",
+    "streaming"
+  ],
   "main": "index.ts",
   "dependencies": {
     "@expo/vector-icons": "^15.1.1",
