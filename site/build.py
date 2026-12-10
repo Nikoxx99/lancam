@@ -80,15 +80,15 @@ COPY = {
         ],
         "apps_h": "Works wherever a webcam does.",
         "apps_p": (
-            "Windows sees LanCam as a regular camera and microphone, so Zoom, Google Meet, Teams, Discord and OBS "
-            "pick it up with no plugins."
+            "LanCam is a source in OBS, and OBS's virtual camera takes it to Zoom, Google Meet, Teams and Discord "
+            "like any other webcam."
         ),
         "setup_h": "Set up in three steps",
         "steps": [
             (
                 "Prepare the PC",
-                "Install OBS Studio (it adds the virtual camera) and uv. Add VB-CABLE to use the iPhone mic in other apps.",
-                "winget install OBSProject.OBSStudio\nwinget install astral-sh.uv",
+                "Install OBS Studio and the LanCam plugin, no admin rights needed. Add VB-CABLE to use the iPhone mic in other apps.",
+                "winget install OBSProject.OBSStudio\nirm https://raw.githubusercontent.com/Nikoxx99/lancam/main/obs-plugin/scripts/get.ps1 | iex",
             ),
             (
                 "Install the iPhone app",
@@ -97,8 +97,8 @@ COPY = {
             ),
             (
                 "Connect",
-                "Open LanCam on the iPhone, then run the receiver. It finds the phone on your Wi-Fi by itself.",
-                "cd desktop\nuv run lancam --audio-device \"CABLE Input\"",
+                "Open LanCam on the iPhone and add the iPhone (LanCam) source in OBS. It finds the phone on your Wi-Fi by itself.",
+                "OBS > Sources > + > iPhone (LanCam)\nOBS > Start Virtual Camera",
             ),
         ],
         "faq_h": "Questions",
@@ -107,7 +107,8 @@ COPY = {
                 "What is LanCam?",
                 "LanCam is a free, open-source app that turns an iPhone into a wireless webcam and microphone for "
                 "Windows. The iPhone app captures and encodes the video in hardware and sends it over your local "
-                "Wi-Fi; a small receiver on the PC exposes it as a webcam that any app can use.",
+                "Wi-Fi; a plugin for OBS Studio receives it, and OBS's virtual camera makes it a webcam that any app "
+                "can use.",
             ),
             (
                 "Is LanCam free?",
@@ -204,15 +205,15 @@ COPY = {
         ],
         "apps_h": "Funciona donde funcione una webcam.",
         "apps_p": (
-            "Windows ve a LanCam como una cámara y un micrófono normales, así que Zoom, Google Meet, Teams, Discord "
-            "y OBS lo reconocen sin plugins."
+            "LanCam es una fuente de OBS, y la cámara virtual de OBS la lleva a Zoom, Google Meet, Teams y Discord "
+            "como cualquier webcam."
         ),
         "setup_h": "Instálalo en tres pasos",
         "steps": [
             (
                 "Prepara el PC",
-                "Instala OBS Studio (trae la cámara virtual) y uv. Suma VB-CABLE para usar el micrófono del iPhone en otras apps.",
-                "winget install OBSProject.OBSStudio\nwinget install astral-sh.uv",
+                "Instala OBS Studio y el plugin de LanCam, sin permisos de administrador. Suma VB-CABLE para usar el micrófono del iPhone en otras apps.",
+                "winget install OBSProject.OBSStudio\nirm https://raw.githubusercontent.com/Nikoxx99/lancam/main/obs-plugin/scripts/get.ps1 | iex",
             ),
             (
                 "Instala la app del iPhone",
@@ -221,8 +222,8 @@ COPY = {
             ),
             (
                 "Conéctalos",
-                "Abre LanCam en el iPhone y ejecuta el receptor. Encuentra el teléfono en tu Wi-Fi por su cuenta.",
-                "cd desktop\nuv run lancam --audio-device \"CABLE Input\"",
+                "Abre LanCam en el iPhone y agrega la fuente iPhone (LanCam) en OBS. Encuentra el teléfono en tu Wi-Fi por su cuenta.",
+                "OBS > Fuentes > + > iPhone (LanCam)\nOBS > Iniciar cámara virtual",
             ),
         ],
         "faq_h": "Preguntas",
@@ -231,7 +232,8 @@ COPY = {
                 "¿Qué es LanCam?",
                 "LanCam es una app gratis y de código abierto que convierte el iPhone en una webcam y un micrófono "
                 "inalámbricos para Windows. La app del iPhone captura y codifica el video por hardware y lo envía por "
-                "tu Wi-Fi; un receptor pequeño en el PC lo publica como una webcam que cualquier app puede usar.",
+                "tu Wi-Fi; un plugin de OBS Studio lo recibe y la cámara virtual de OBS lo vuelve una webcam que "
+                "cualquier app puede usar.",
             ),
             (
                 "¿LanCam es gratis?",
@@ -318,7 +320,7 @@ def json_ld(c: dict) -> str:
             "@type": "SoftwareSourceCode",
             "name": "LanCam",
             "codeRepository": REPO,
-            "programmingLanguage": ["Swift", "TypeScript", "Python"],
+            "programmingLanguage": ["Swift", "TypeScript", "C", "Python"],
             "license": "https://opensource.org/licenses/MIT",
         },
         {
