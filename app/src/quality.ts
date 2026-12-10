@@ -5,6 +5,8 @@ export type QualityId = '720p30' | '1080p30' | '1080p60';
 export type Quality = {
   id: QualityId;
   label: string;
+  /** One line under the option in the quality sheet. */
+  detail: string;
   width: number;
   height: number;
   fps: number;
@@ -13,9 +15,33 @@ export type Quality = {
 };
 
 export const QUALITIES: Quality[] = [
-  { id: '720p30', label: '720p · 30', width: 1280, height: 720, fps: 30, bitrate: 5_000_000 },
-  { id: '1080p30', label: '1080p · 30', width: 1920, height: 1080, fps: 30, bitrate: 10_000_000 },
-  { id: '1080p60', label: '1080p · 60', width: 1920, height: 1080, fps: 60, bitrate: 16_000_000 },
+  {
+    id: '720p30',
+    label: '720p · 30',
+    detail: 'Menos calor y batería. Para Wi-Fi congestionado.',
+    width: 1280,
+    height: 720,
+    fps: 30,
+    bitrate: 5_000_000,
+  },
+  {
+    id: '1080p30',
+    label: '1080p · 30',
+    detail: 'La mejor para llamadas.',
+    width: 1920,
+    height: 1080,
+    fps: 30,
+    bitrate: 10_000_000,
+  },
+  {
+    id: '1080p60',
+    label: '1080p · 60',
+    detail: 'Movimiento fluido para transmitir en OBS. Pide más Wi-Fi.',
+    width: 1920,
+    height: 1080,
+    fps: 60,
+    bitrate: 16_000_000,
+  },
 ];
 
 export const DEFAULT_QUALITY: QualityId = '1080p30';

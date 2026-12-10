@@ -35,10 +35,12 @@ function status(): StreamStatus {
 }
 
 const cameras: Camera[] = [
-  { id: 'front', name: 'Frontal', position: 'front', supports1080p30: true, supports1080p60: true, supports4k30: true },
-  { id: 'wide', name: 'Principal', position: 'back', supports1080p30: true, supports1080p60: true, supports4k30: true },
-  { id: 'ultra', name: 'Ultra gran angular', position: 'back', supports1080p30: true, supports1080p60: true, supports4k30: true },
-  { id: 'tele', name: 'Teleobjetivo', position: 'back', supports1080p30: true, supports1080p60: false, supports4k30: true },
+  { id: 'front', name: 'Frontal', lens: 'front', position: 'front', supports1080p30: true, supports1080p60: true, supports4k30: true },
+  { id: 'wide', name: 'Principal', lens: 'wide', position: 'back', supports1080p30: true, supports1080p60: true, supports4k30: true },
+  { id: 'ultra', name: 'Ultra gran angular', lens: 'ultraWide', position: 'back', supports1080p30: true, supports1080p60: true, supports4k30: true },
+  { id: 'tele', name: 'Teleobjetivo', lens: 'telephoto', position: 'back', supports1080p30: true, supports1080p60: false, supports4k30: true },
+  { id: 'triple', name: 'Triple (cambia sola)', lens: 'triple', position: 'back', supports1080p30: true, supports1080p60: true, supports4k30: true },
+  { id: 'dual', name: 'Doble (cambia sola)', lens: 'dual', position: 'back', supports1080p30: true, supports1080p60: true, supports4k30: true },
 ];
 
 const microphones: Microphone[] = [
@@ -46,6 +48,7 @@ const microphones: Microphone[] = [
   { id: 'mic|2', name: 'Frontal', kind: 'builtIn' },
   { id: 'mic|3', name: 'Trasero', kind: 'builtIn' },
   { id: 'airpods', name: 'AirPods Pro', kind: 'bluetooth' },
+  { id: 'dji', name: 'DJI Mic Mini', kind: 'usb' },
 ];
 
 export const LanCam = {

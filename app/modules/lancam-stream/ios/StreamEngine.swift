@@ -116,6 +116,7 @@ final class StreamEngine: NSObject {
       return [
         "id": device.uniqueID,
         "name": shortName(device),
+        "lens": lens(device),
         "position": position,
         "supports1080p30": bestFormat(device, width: 1920, height: 1080, fps: 30) != nil,
         "supports1080p60": bestFormat(device, width: 1920, height: 1080, fps: 60) != nil,
@@ -135,6 +136,20 @@ final class StreamEngine: NSObject {
     case .builtInDualWideCamera: return "Doble gran angular (cambia sola)"
     case .builtInTripleCamera: return "Triple (cambia sola)"
     default: return device.localizedName
+    }
+  }
+
+  /// Stable lens id for the UI's lens bar, independent of the display name.
+  private static func lens(_ device: AVCaptureDevice) -> String {
+    if device.position == .front { return "front" }
+    switch device.deviceType {
+    case .builtInWideAngleCamera: return "wide"
+    case .builtInUltraWideCamera: return "ultraWide"
+    case .builtInTelephotoCamera: return "telephoto"
+    case .builtInDualCamera: return "dual"
+    case .builtInDualWideCamera: return "dualWide"
+    case .builtInTripleCamera: return "triple"
+    default: return "external"
     }
   }
 
