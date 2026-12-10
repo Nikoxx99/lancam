@@ -165,7 +165,8 @@ static VOID WINAPI on_browse(DWORD status, PVOID context, PDNS_RECORD records)
 	UNUSED_PARAMETER(context);
 	if (status == ERROR_SUCCESS && records) {
 		AcquireSRWLockExclusive(&lock);
-		for (PDNS_RECORDW r = (PDNS_RECORDW)records; r; r = r->pNext) {
+		/* A late answer after cancelling must not start resolves nobody will cancel. */
+		for (PDNS_RECORDW r = browsing ? (PDNS_RECORDW)records : NULL; r; r = r->pNext) {
 			if (r->wType != DNS_TYPE_PTR || !r->Data.PTR.pNameHost)
 				continue;
 			const wchar_t *instance = r->Data.PTR.pNameHost;
