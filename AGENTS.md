@@ -15,7 +15,8 @@ Convierte el iPhone en webcam y micrófono del PC con Windows por la red local, 
 
 - App (Node 24, ver `app/.nvmrc`; Expo 58 no corre en Node 20): `pnpm install`, `pnpm exec tsc --noEmit`, `pnpm dlx expo-doctor`, `pnpm web` (simulador del módulo nativo en `modules/lancam-stream/index.web.ts`).
 - Instala dependencias de la app con `pnpm exec expo install <paquete>`, nunca con versiones a mano.
-- iOS se compila en EAS (`pnpm dlx eas-cli build --profile simulator --platform ios` valida el Swift sin credenciales). En Windows no hay forma de compilar Swift.
+- iOS se compila en GitHub Actions (`.github/workflows/ios-testflight.yml`, runner macOS): cada push a `main` que toque `app/` sube un build a TestFlight; también se lanza a mano con `gh workflow run ios-testflight.yml`. El número de build es el `run_number`. En Windows no hay forma de compilar Swift, y la cuota gratuita de EAS se agotó.
+- TestFlight: app «LanCam» en App Store Connect (Apple ID `6845757335`, bundle `com.nikoxx99.lancam`, equipo `LL43559DM8`). La firma es manual: certificado Apple Distribution y perfil «LanCam App Store» en los secretos del repo (`IOS_DIST_P12_BASE64`, `IOS_DIST_P12_PASSWORD`, `IOS_PROFILE_BASE64`) y la llave de API de App Store Connect (`ASC_KEY_P8`, `ASC_KEY_ID`, `ASC_ISSUER_ID`). Los originales viven fuera del repo, en `%USERPROFILE%\.secrets\apple\` del PC `CLINICA-MIA`. El perfil vence con el certificado (diciembre de 2027).
 - Receptor: `uv sync`, `uv run ruff check src`, `uv run ruff format src`, `uv run lancam fake-phone` + `uv run lancam --host 127.0.0.1` para probar de punta a punta.
 - Captura un cuadro de la cámara virtual: `ffmpeg -f dshow -i video="OBS Virtual Camera" -frames:v 1 out.png`.
 
