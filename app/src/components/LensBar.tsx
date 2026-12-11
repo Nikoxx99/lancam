@@ -15,7 +15,13 @@ export function LensBar({
   if (options.length < 2) return null;
   return (
     <View style={styles.bar} accessibilityRole="radiogroup">
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} bounces={false}>
+      <ScrollView
+        horizontal
+        style={styles.scroller}
+        showsHorizontalScrollIndicator={false}
+        bounces={false}
+        contentInsetAdjustmentBehavior="never"
+      >
         {options.map(({ camera, caption, short }) => {
           const selected = camera.id === value;
           return (
@@ -28,7 +34,9 @@ export function LensBar({
               style={styles.lens}
             >
               <View style={[styles.face, selected && styles.selected]}>
-                <Text style={[type.label, selected && styles.active]}>{short}</Text>
+                <Text numberOfLines={1} maxFontSizeMultiplier={2} style={[type.label, selected && styles.active]}>
+                  {short}
+                </Text>
               </View>
             </Pressable>
           );
@@ -38,20 +46,25 @@ export function LensBar({
   );
 }
 
+const border = 1;
 const styles = StyleSheet.create({
   bar: {
+    // A horizontal ScrollView grows by default. Keep a single row even while iOS remeasures on rotation.
+    height: size.control + 2 * border,
+    flexShrink: 0,
     maxWidth: '100%',
     alignSelf: 'center',
     borderRadius: radius.pill,
     overflow: 'hidden',
     backgroundColor: color.glass,
-    borderWidth: 1,
+    borderWidth: border,
     borderColor: color.glassLine,
   },
-  lens: { minWidth: size.control, minHeight: size.control, justifyContent: 'center', padding: space.xs },
+  scroller: { flexGrow: 0, height: size.control },
+  lens: { minWidth: size.control, height: size.control, justifyContent: 'center', padding: space.xs },
   face: {
     paddingHorizontal: space.sm,
-    minHeight: 36,
+    height: size.control - 2 * space.xs,
     justifyContent: 'center',
     alignItems: 'center',
     borderRadius: radius.pill,

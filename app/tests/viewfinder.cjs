@@ -64,9 +64,48 @@ async function run(page) {
     await tab.close();
   };
   const click = async (name) => btn(name).click();
+  const checkLensLayout = async (width, height) => {
+    await size(width, height);
+    const bar = page.getByRole('radiogroup');
+    const pause = btn('Pause streaming');
+    // The shutter remounts when it moves from the bottom to the side rail.
+    await page.waitForFunction(() => {
+      const rect = document.querySelector('[aria-label="Pause streaming"]')?.getBoundingClientRect();
+      return rect && (innerWidth > innerHeight ? rect.x > innerWidth / 2 : rect.y > innerHeight / 2);
+    });
+    const bounds = await bar.boundingBox();
+    assert.equal(bounds.height, 46, 'Lens selector must stay one 44-point row plus borders');
+    const lenses = await bar.getByRole('radio').all();
+    assert.equal(lenses.length, 4);
+    const rects = [];
+    const controls = [pause, btn(/Quality:/), btn(/Microphone:/), btn('Front camera'), btn('Dim screen')];
+    for (const control of [...lenses, ...controls]) {
+      const rect = await control.boundingBox();
+      assert(rect && rect.width >= 44 && rect.height >= 44);
+      assert(rect.x >= 0 && rect.y >= 0 && rect.x + rect.width <= width && rect.y + rect.height <= height);
+      for (const other of rects) {
+        assert(
+          rect.x >= other.x + other.width || rect.y >= other.y + other.height ||
+          other.x >= rect.x + rect.width || other.y >= rect.y + rect.height,
+          'Viewfinder controls overlap',
+        );
+      }
+      rects.push(rect);
+    }
+  };
   await size(390, 844);
   // New installations start in English even on a Spanish-language PC.
   const language = (name) => page.getByRole('radio', { name, exact: true }).click();
+  // Rotate in place so the native-style scroll container keeps its previous layout.
+  await go('waiting');
+  await btn(/Waiting for PC/).waitFor();
+  await checkLensLayout(393, 852);
+  await checkLensLayout(852, 393);
+  await shot('rotate-landscape');
+  await checkLensLayout(393, 852);
+  await shot('rotate-portrait');
+  await checkLensLayout(568, 320);
+  await checkLensLayout(390, 844);
   await go('live');
   await btn(/Live. View connection/).waitFor();
   await page.getByText(/9\.2 Mbps/).waitFor();

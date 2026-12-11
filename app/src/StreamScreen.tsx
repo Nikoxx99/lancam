@@ -181,8 +181,7 @@ export function StreamScreen() {
             {t.unlockDetail}
           </Text>
         ) : (
-          <LinearGradient
-            colors={[color.clear, color.fade]}
+          <View
             style={[
               styles.dock,
               {
@@ -191,6 +190,11 @@ export function StreamScreen() {
               },
             ]}
           >
+            <LinearGradient
+              colors={[color.clear, color.fade]}
+              pointerEvents="none"
+              style={StyleSheet.absoluteFill}
+            />
             <View style={[styles.tools, landscape && !compact && styles.wide]}>
               {!selfie && (
                 <LensBar
@@ -216,7 +220,7 @@ export function StreamScreen() {
               </View>
             </View>
             {!landscape && controls}
-          </LinearGradient>
+          </View>
         )}
       </View>
       {landscape && controls}
