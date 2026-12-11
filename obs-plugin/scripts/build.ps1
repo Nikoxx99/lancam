@@ -6,7 +6,7 @@
   Downloads (once, into obs-plugin/.deps) the libobs headers of the target OBS version and
   the matching obs-deps FFmpeg, then configures and builds with CMake + Ninja + MSVC.
   Run it from a shell where cl.exe is on PATH (a "Developer PowerShell", or after the
-  setup_x64.bat of a portable MSVC). -Package writes a zip ready to publish.
+  setup_x64.bat of a portable MSVC). -Package builds the installer and portable ZIP.
 #>
 param(
     [string]$ObsVersion = "33.0.3",
@@ -64,12 +64,7 @@ cmake --install $build --prefix $stage
 if ($LASTEXITCODE -ne 0) { throw "staging failed" }
 
 if ($Package) {
-    Copy-Item (Join-Path $PSScriptRoot "install.ps1") (Join-Path $stage "install.ps1")
-    # Stable name so releases/latest links and scripts/get.ps1 never change.
-    $zipOut = Join-Path $root "lancam-obs-windows-x64.zip"
-    if (Test-Path $zipOut) { Remove-Item $zipOut }
-    Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $zipOut
-    Write-Host "Package: $zipOut"
+    & (Join-Path $PSScriptRoot "package.ps1")
 }
 
 if ($Install) {

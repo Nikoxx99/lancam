@@ -29,7 +29,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="site.css?v=120f1c066c">
+<link rel="stylesheet" href="site.css?v=f26454afb9">
 <script type="application/ld+json">
 {
  "@context": "https://schema.org",
@@ -245,8 +245,7 @@
   <section class="section" id="setup">
     <div class="wrap">
       <h2>Set up in three steps</h2>
-      <div class="steps"><div class="step"><h3>Prepare the PC</h3><p>Install OBS Studio and the LanCam plugin, no admin rights needed. Add VB-CABLE to use the iPhone mic in other apps.</p><pre><code>winget install OBSProject.OBSStudio
-irm https://raw.githubusercontent.com/Nikoxx99/lancam/main/obs-plugin/scripts/get.ps1 | iex</code></pre></div><div class="step"><h3>Install the iPhone app</h3><p>Built in the cloud with Expo EAS, so you don&#x27;t need a Mac. Requires iOS 17 or later.</p><pre><code>cd app
+      <div class="steps"><div class="step"><h3>Prepare the PC</h3><p>Close OBS Studio 32 or later, open the installer and confirm. Open OBS again to add your iPhone.</p><a class="btn btn-primary" href="https://github.com/Nikoxx99/lancam/releases/latest/download/lancam-obs-windows-x64.exe">Download for Windows x64</a></div><div class="step"><h3>Install the iPhone app</h3><p>Built in the cloud with Expo EAS, so you don&#x27;t need a Mac. Requires iOS 17 or later.</p><pre><code>cd app
 pnpm install
 pnpm dlx eas-cli build -p ios --profile preview</code></pre></div><div class="step"><h3>Connect</h3><p>Open LanCam on the iPhone and add the iPhone (LanCam) source in OBS. It finds the phone on your Wi-Fi by itself.</p><pre><code>OBS &gt; Sources &gt; + &gt; iPhone (LanCam)
 OBS &gt; Start Virtual Camera</code></pre></div></div>

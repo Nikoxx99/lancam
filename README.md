@@ -1,4 +1,4 @@
-﻿<p align="center">
+<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="brand/png/lancam-logo-dark.png">
     <img src="brand/png/lancam-logo.png" alt="LanCam" width="360">
@@ -42,7 +42,8 @@ mic ─► PCM 48 kHz ───────────────────�
 - **Microphone selector:** the iPhone's bottom, front or back mic (cardioid), AirPods and other Bluetooth headsets, wired or USB mics.
 - **720p30, 1080p30 and 1080p60**, limited to what each lens supports.
 - **Automatic discovery:** the PC finds the iPhone on the Wi-Fi with Bonjour, or connect by IP.
-- **Screen dimming** to save battery while streaming.
+- **Stream controls.** Tap the status for the connected PC, frame rate, bitrate, dropped frames and thermal state. Tap the padlock to lock controls. Hold to unlock.
+- **Screen dimming.** The moon button removes the preview while streaming continues. With no connected PC, capture stops until needed again.
 
 ## Built for latency
 
@@ -52,18 +53,18 @@ mic ─► PCM 48 kHz ───────────────────�
 - VideoToolbox with **low-latency rate control**, Constrained High profile, **no B-frames**, real-time priority and speed over quality.
 - Bitrate cap of 1.5× the average in any 1 s window, so bursts never flood the Wi-Fi.
 - Video stabilization off (it buffers frames), late frames discarded, fixed frame rate.
-- Encodes only while a PC is connected: no heat or battery spent while idle.
+- Encodes only while a PC is connected. Standard H.264 output is copied once into the final packet. Compatible mono audio bypasses resampling.
 - Custom TCP socket: `TCP_NODELAY`, ~80 ms send buffer and the Wi-Fi *video* service class (WMM AC_VI).
 - Congestion control: if more than ~120 ms is queued it drops stale frames, requests a keyframe and lowers the bitrate by 25 %, then recovers on its own.
 - Uncompressed PCM audio (no codec delay) with 5 ms hardware buffers.
 
 **On the PC**
 
-- Slice-threaded decoding (no frame-threading delay) with `LOW_DELAY` and `FAST` flags: about 0.4 ms per 1080p frame.
+- The plugin shares incoming video packets with FFmpeg and reuses the decoder across format changes. It detects a stalled connection after 1.5 s without data and retries 250 ms after a disconnect.
 - Frames go to the virtual camera as I420, never converted to RGB.
-- Drops and asks for a keyframe instead of falling behind. Optional GPU decoding with `--hwaccel d3d11va`.
+- Drops and asks for a keyframe instead of falling behind. The Python receiver supports optional GPU decoding with `--hwaccel d3d11va`.
 
-Measured with the built-in iPhone simulator: **1080p60 steady, 0 dropped frames, about 5 ms from packet to virtual camera** (Wi-Fi time not included).
+Previous Python receiver measurement with the built-in iPhone simulator: **1080p60 steady, 0 dropped frames, about 5 ms from packet to virtual camera** (Wi-Fi time not included).
 
 ## Requirements
 
@@ -73,13 +74,15 @@ Measured with the built-in iPhone simulator: **1080p60 steady, 0 dropped frames,
 
 ## Install
 
-**OBS plugin.** Close OBS and run in PowerShell (no admin rights needed):
+**OBS plugin.** Close OBS, [download LanCam for Windows x64](https://github.com/Nikoxx99/lancam/releases/latest/download/lancam-obs-windows-x64.exe) and open the installer. Confirm the installation or update and reopen OBS. The executable is currently unsigned. Check its SHA-256 in [Releases](https://github.com/Nikoxx99/lancam/releases).
+
+You can also install it from PowerShell.
 
 ```powershell
 irm https://raw.githubusercontent.com/Nikoxx99/lancam/main/obs-plugin/scripts/get.ps1 | iex
 ```
 
-It copies the plugin to `C:\ProgramData\obs-studio\plugins\lancam`. You can also download `lancam-obs-windows-x64.zip` from [Releases](https://github.com/Nikoxx99/lancam/releases), unzip it and run `install.ps1`. To build it yourself, see [`obs-plugin/`](obs-plugin/README.md).
+The plugin is installed in `C:\ProgramData\obs-studio\plugins\lancam`. You can also download `lancam-obs-windows-x64.zip` from [Releases](https://github.com/Nikoxx99/lancam/releases), unzip it and run `install.ps1`. To build it yourself, see [`obs-plugin/`](obs-plugin/README.md).
 
 **iPhone app.** Every push to `main` that touches `app/` builds the app on a GitHub macOS runner and uploads it to TestFlight (`.github/workflows/ios-testflight.yml`). To build it with Expo EAS instead (needs an Expo account and an Apple Developer account):
 
@@ -116,7 +119,7 @@ No iPhone at hand? Simulate one; the OBS plugin finds it too:
 
 ```powershell
 uv run lancam fake-phone --fps 60 --bitrate 16   # terminal 1
-uv run lancam --host 127.0.0.1                    # terminal 2 (or add the OBS source)
+uv run lancam --host 127.0.0.1 --no-audio         # terminal 2 (or add the OBS source)
 ```
 
 ## Project layout

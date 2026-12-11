@@ -35,7 +35,8 @@ micrófono ─► PCM 48 kHz ─────────────┴─ TCP 8
 - **Selector de micrófono:** inferior, frontal o trasero del iPhone (cardioide), AirPods y otros Bluetooth, de cable o USB.
 - **720p30, 1080p30 y 1080p60**, según lo que soporte cada lente.
 - **Descubrimiento automático:** el PC encuentra el iPhone en el Wi-Fi con Bonjour, o te conectas por IP.
-- **Pantalla atenuada** para ahorrar batería mientras transmite.
+- **Control de emisión.** Toca el estado para ver el PC conectado, los fps, la tasa de video, los descartes y la temperatura. El candado bloquea los controles. Mantenlo pulsado para desbloquearlos.
+- **Pantalla atenuada.** La luna apaga la vista previa sin cortar el envío. Si no hay PC conectado, también se detiene la captura hasta que vuelva a hacer falta.
 
 ## Hecho para la latencia
 
@@ -45,18 +46,18 @@ micrófono ─► PCM 48 kHz ─────────────┴─ TCP 8
 - VideoToolbox con **control de tasa de baja latencia**, perfil Constrained High, **sin B-frames**, en tiempo real y priorizando velocidad.
 - Tope de 1,5× el bitrate promedio en cualquier ventana de 1 s, para que los picos no llenen el Wi-Fi.
 - Estabilización apagada (acumula cuadros), descarte de cuadros tardíos, fps fijos.
-- Solo codifica con un PC conectado: sin calor ni batería en espera.
+- Solo codifica con un PC conectado. El video H.264 habitual pasa al paquete final en una copia. El audio mono compatible evita el remuestreo.
 - Socket TCP propio: `TCP_NODELAY`, buffer de envío de ~80 ms y clase de servicio *video* del Wi-Fi (WMM AC_VI).
 - Control de congestión: si hay más de ~120 ms en cola descarta, pide un keyframe y baja el bitrate un 25 %; luego se recupera solo.
 - Audio PCM sin comprimir (sin retraso de códec) con buffers de hardware de 5 ms.
 
 **En el PC**
 
-- Decodificación con hilos por *slice* (sin el retraso de los hilos por cuadro), con `LOW_DELAY` y `FAST`: unos 0,4 ms por cuadro 1080p.
+- El plugin comparte el video recibido con FFmpeg y conserva el decodificador entre cambios de formato. Detecta conexiones sin datos tras 1,5 s y reintenta a los 250 ms después de una desconexión.
 - Entrega I420 a la cámara virtual, sin pasar por RGB.
-- Descarta y pide keyframe en vez de atrasarse. Decodificación por GPU opcional con `--hwaccel d3d11va`.
+- Descarta y pide keyframe en vez de atrasarse. El receptor Python ofrece decodificación por GPU opcional con `--hwaccel d3d11va`.
 
-Medido con el iPhone simulado: **1080p60 estable, 0 cuadros descartados, unos 5 ms del paquete a la cámara virtual** (sin contar el Wi-Fi).
+Medición anterior del receptor Python con el iPhone simulado: **1080p60 estable, 0 cuadros descartados, unos 5 ms del paquete a la cámara virtual** (sin contar el Wi-Fi).
 
 ## Requisitos
 
@@ -66,13 +67,15 @@ Medido con el iPhone simulado: **1080p60 estable, 0 cuadros descartados, unos 5 
 
 ## Instalación
 
-**Plugin de OBS.** Cierra OBS y ejecuta en PowerShell (no pide permisos de administrador):
+**Plugin de OBS.** Cierra OBS, [descarga LanCam para Windows x64](https://github.com/Nikoxx99/lancam/releases/latest/download/lancam-obs-windows-x64.exe) y abre el instalador. Confirma la instalación o actualización y vuelve a abrir OBS. El ejecutable aún no tiene firma digital. Puedes verificar su SHA-256 en [Releases](https://github.com/Nikoxx99/lancam/releases).
+
+También puedes instalarlo desde PowerShell.
 
 ```powershell
 irm https://raw.githubusercontent.com/Nikoxx99/lancam/main/obs-plugin/scripts/get.ps1 | iex
 ```
 
-Copia el plugin en `C:\ProgramData\obs-studio\plugins\lancam`. También puedes bajar `lancam-obs-windows-x64.zip` de [Releases](https://github.com/Nikoxx99/lancam/releases), descomprimirlo y ejecutar `install.ps1`. Para compilarlo tú mismo, mira [`obs-plugin/`](obs-plugin/README.md).
+El plugin queda en `C:\ProgramData\obs-studio\plugins\lancam`. También puedes bajar `lancam-obs-windows-x64.zip` de [Releases](https://github.com/Nikoxx99/lancam/releases), descomprimirlo y ejecutar `install.ps1`. Para compilarlo tú mismo, mira [`obs-plugin/`](obs-plugin/README.md).
 
 **App del iPhone.** Cada push a `main` que toca `app/` compila la app en un runner macOS de GitHub y la sube a TestFlight (`.github/workflows/ios-testflight.yml`). Para compilarla con Expo EAS (necesitas cuenta de Expo y de Apple Developer):
 
@@ -111,7 +114,7 @@ uv run lancam audio-devices                     # salidas de audio disponibles
 
 ```powershell
 uv run lancam fake-phone --fps 60 --bitrate 16   # terminal 1
-uv run lancam --host 127.0.0.1                    # terminal 2 (o agrega la fuente en OBS)
+uv run lancam --host 127.0.0.1 --no-audio         # terminal 2 (o agrega la fuente en OBS)
 ```
 
 ## Estructura

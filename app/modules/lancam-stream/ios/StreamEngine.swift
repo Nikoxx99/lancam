@@ -46,24 +46,23 @@ final class StreamEngine: NSObject {
   private var audioInput: AVCaptureDeviceInput?
   private let server = StreamServer()
   private let audioConverter = AudioPCMConverter()
-  private let encoderLock = NSLock()
-  private var _encoder: VideoEncoder?
-  /// Read from the capture queue, replaced on the session queue.
-  private var encoder: VideoEncoder? {
-    get { encoderLock.lock(); defer { encoderLock.unlock() }; return _encoder }
-    set { encoderLock.lock(); _encoder = newValue; encoderLock.unlock() }
-  }
-  private var helloData = Data()
+  // Encoder lifecycle, bitrate and encode calls are serialized on videoQueue. Conversion
+  // and resampler resets run on audioQueue. Neither queue ever waits for sessionQueue.
+  private var encoder: VideoEncoder?
+  private var videoClockOffset = 0.0
+  private var audioClockOffset = 0.0
+  private var dimmed = false
+  private var inBackground = false
+  private var needsEncoderReset = false
+  private var needsSessionRecovery = false
+  private var needsListener = false
   private var config = StreamConfig()
   private var running = false
   private var outputsReady = false
   private var audioSessionReady = false
   private var rotationCoordinator: AVCaptureDevice.RotationCoordinator?
   private var rotationObservation: NSKeyValueObservation?
-  private var wallClockOffset: Double = 0
   private var statusTimer: Timer?
-  private var clientIP: String?
-  private var capturedDrops = 0
   private var currentBitrate = 10_000_000
   private var lastCongestion = Date.distantPast
   private var savedBrightness: CGFloat?
@@ -72,15 +71,8 @@ final class StreamEngine: NSObject {
   override init() {
     super.init()
     session.automaticallyConfiguresApplicationAudioSession = false
-    server.makeHello = { [weak self] in
-      guard let self else { return Data() }
-      self.encoderLock.lock()
-      defer { self.encoderLock.unlock() }
-      return self.helloData
-    }
-    server.onClientChanged = { [weak self] ip in
-      guard let self else { return }
-      DispatchQueue.main.async { self.clientIP = ip }
+    server.onClientChanged = { [weak self] in
+      self?.sessionQueue.async { [weak self] in self?.updateCaptureDemand() }
     }
     server.onCongestion = { [weak self] in self?.handleCongestion() }
 
@@ -88,6 +80,11 @@ final class StreamEngine: NSObject {
     center.addObserver(self, selector: #selector(routeChanged), name: AVAudioSession.routeChangeNotification, object: nil)
     center.addObserver(self, selector: #selector(devicesChanged), name: AVCaptureDevice.wasConnectedNotification, object: nil)
     center.addObserver(self, selector: #selector(devicesChanged), name: AVCaptureDevice.wasDisconnectedNotification, object: nil)
+    center.addObserver(self, selector: #selector(sessionInterrupted), name: AVCaptureSession.wasInterruptedNotification, object: session)
+    center.addObserver(self, selector: #selector(sessionEndedInterruption), name: AVCaptureSession.interruptionEndedNotification, object: session)
+    center.addObserver(self, selector: #selector(runtimeError), name: AVCaptureSession.runtimeErrorNotification, object: session)
+    center.addObserver(self, selector: #selector(audioInterrupted), name: AVAudioSession.interruptionNotification, object: nil)
+    center.addObserver(self, selector: #selector(didEnterBackground), name: UIApplication.didEnterBackgroundNotification, object: nil)
     center.addObserver(self, selector: #selector(willEnterForeground), name: UIApplication.willEnterForegroundNotification, object: nil)
   }
 
@@ -175,11 +172,16 @@ final class StreamEngine: NSObject {
 
   func start(_ newConfig: StreamConfig) throws {
     try sessionQueue.sync {
+      let reopen = !running || newConfig.port != config.port || needsListener
       try apply(newConfig)
-      if !running {
+      if reopen {
+        needsListener = true
         try server.start(port: newConfig.port, name: Self.deviceName)
-        session.startRunning()
+        needsListener = false
+      }
+      if !running {
         running = true
+        updateCaptureDemand()
         DispatchQueue.main.async {
           UIApplication.shared.isIdleTimerDisabled = true
           self.startStatusTimer()
@@ -189,34 +191,40 @@ final class StreamEngine: NSObject {
   }
 
   func update(_ newConfig: StreamConfig) throws {
-    try sessionQueue.sync {
-      let portChanged = newConfig.port != config.port
-      try apply(newConfig)
-      if running && portChanged {
-        try server.start(port: newConfig.port, name: Self.deviceName)
-      }
-    }
+    try start(newConfig)
   }
 
   func stop() {
     sessionQueue.sync {
-      guard running else { return }
       running = false
+      needsSessionRecovery = false
+      needsEncoderReset = false
       server.stop()
-      session.stopRunning()
-      encoder?.invalidate()
-      encoder = nil
+      if session.isRunning { session.stopRunning() }
+      videoQueue.sync {
+        encoder?.invalidate()
+        encoder = nil
+      }
+      audioQueue.sync { audioConverter.reset() }
+      if audioSessionReady {
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        audioSessionReady = false
+      }
     }
+    setDimmed(false)
     DispatchQueue.main.async {
       UIApplication.shared.isIdleTimerDisabled = false
       self.statusTimer?.invalidate()
       self.statusTimer = nil
-      self.clientIP = nil
       self.emitStatus()
     }
   }
 
   func setDimmed(_ dimmed: Bool) {
+    sessionQueue.async {
+      self.dimmed = dimmed
+      self.updateCaptureDemand()
+    }
     DispatchQueue.main.async {
       let screen = UIScreen.main
       if dimmed {
@@ -231,8 +239,77 @@ final class StreamEngine: NSObject {
 
   // MARK: configuration (sessionQueue)
 
+  /// A visible preview uses its own layer. Disable both data outputs while waiting,
+  /// and release the camera entirely if neither a preview nor a receiver needs it.
+  private func updateCaptureDemand() {
+    guard running, !inBackground else { return }
+    let live = server.hasClient
+    videoOutput.connection(with: .video)?.isEnabled = live
+    audioOutput.connection(with: .audio)?.isEnabled = live
+    if !live { audioQueue.sync { audioConverter.reset() } }
+    if dimmed && !live {
+      if session.isRunning { session.stopRunning() }
+    } else if !session.isRunning && !session.isInterrupted {
+      session.startRunning()
+      synchronizeClocks()
+    }
+  }
+
+  private func synchronizeClocks() {
+    let clock = session.synchronizationClock ?? CMClockGetHostTimeClock()
+    let offset = Date().timeIntervalSince1970 - CMClockGetTime(clock).seconds
+    videoQueue.sync { videoClockOffset = offset }
+    audioQueue.sync { audioClockOffset = offset }
+  }
+
   private func apply(_ newConfig: StreamConfig) throws {
     try configureAudioSession()
+    let formatChanged = newConfig.width != config.width || newConfig.height != config.height || newConfig.fps != config.fps
+    let needsEncoder = !running || formatChanged || needsEncoderReset
+    let cameraChanged = videoInput == nil || newConfig.cameraId != config.cameraId
+    let microphoneChanged = !running || newConfig.microphoneId != config.microphoneId
+    let bitrate = !running || newConfig.bitrate != config.bitrate ? newConfig.bitrate : currentBitrate
+
+    // Validate the encoder and microphone before disturbing a working live camera.
+    let replacement = needsEncoder ? try makeEncoder(newConfig, bitrate: bitrate) : nil
+    if microphoneChanged {
+      try applyMicrophone(newConfig.microphoneId)
+      audioQueue.sync { audioConverter.reset() }
+    }
+    if !running || cameraChanged || formatChanged {
+      try configureCamera(newConfig)
+      synchronizeClocks()
+    }
+    if let replacement {
+      videoQueue.sync {
+        server.setHello(helloPayload(newConfig))
+        encoder?.invalidate()
+        encoder = replacement
+      }
+      needsEncoderReset = false
+    } else {
+      if cameraChanged { server.resync() }
+      if bitrate != currentBitrate { videoQueue.sync { encoder?.setBitrate(bitrate) } }
+    }
+    if bitrate != currentBitrate || !running { server.setBitrate(bitrate) }
+    currentBitrate = bitrate
+    config = newConfig
+    if running && (cameraChanged || formatChanged) { updateCaptureDemand() }
+  }
+
+  private func makeEncoder(_ value: StreamConfig, bitrate: Int) throws -> VideoEncoder {
+    try VideoEncoder(width: value.width, height: value.height, fps: value.fps, bitrate: bitrate) {
+      [weak self] packet, capture in
+      guard let self else { return }
+      if let packet {
+        self.server.send(packet, capture: capture, video: true)
+      } else if self.server.encodingFailed(capture) {
+        self.sessionQueue.async { self.needsEncoderReset = true }
+      }
+    }
+  }
+
+  private func configureCamera(_ newConfig: StreamConfig) throws {
     let device = try resolveCamera(newConfig.cameraId)
     guard let format = Self.bestFormat(device, width: newConfig.width, height: newConfig.height, fps: newConfig.fps) else {
       throw LanCamError.camera("Esta cámara no graba en \(newConfig.height)p a \(newConfig.fps) fps.")
@@ -242,13 +319,18 @@ final class StreamEngine: NSObject {
     defer { session.commitConfiguration() }
 
     if videoInput?.device != device {
-      if let old = videoInput { session.removeInput(old) }
       let input = try AVCaptureDeviceInput(device: device)
-      guard session.canAddInput(input) else { throw LanCamError.camera("No pude usar esa cámara.") }
+      if let old = videoInput { session.removeInput(old) }
+      guard session.canAddInput(input) else {
+        if let old = videoInput, session.canAddInput(old) { session.addInput(old) }
+        throw LanCamError.camera("No pude usar esa cámara.")
+      }
       session.addInput(input)
       videoInput = input
-      currentDevice = device
-      NotificationCenter.default.post(name: Self.deviceChanged, object: device)
+      DispatchQueue.main.async {
+        self.currentDevice = device
+        NotificationCenter.default.post(name: Self.deviceChanged, object: device)
+      }
     }
 
     if audioInput == nil, let mic = AVCaptureDevice.default(for: .audio) {
@@ -261,12 +343,17 @@ final class StreamEngine: NSObject {
 
     if !outputsReady {
       // Native bi-planar 4:2:0 video range: zero-copy hand-off from the ISP to the hardware encoder.
+      videoOutput.automaticallyConfiguresOutputBufferDimensions = false
+      videoOutput.deliversPreviewSizedOutputBuffers = false
       videoOutput.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange]
       videoOutput.alwaysDiscardsLateVideoFrames = true
       videoOutput.setSampleBufferDelegate(self, queue: videoQueue)
       audioOutput.setSampleBufferDelegate(self, queue: audioQueue)
-      if session.canAddOutput(videoOutput) { session.addOutput(videoOutput) }
-      if session.canAddOutput(audioOutput) { session.addOutput(audioOutput) }
+      if !session.outputs.contains(videoOutput), session.canAddOutput(videoOutput) { session.addOutput(videoOutput) }
+      if !session.outputs.contains(audioOutput), session.canAddOutput(audioOutput) { session.addOutput(audioOutput) }
+      guard session.outputs.contains(videoOutput), session.outputs.contains(audioOutput), audioInput != nil else {
+        throw LanCamError.camera("No pude activar la cámara y el micrófono.")
+      }
       outputsReady = true
     }
 
@@ -286,38 +373,6 @@ final class StreamEngine: NSObject {
       if connection.isVideoMirroringSupported { connection.isVideoMirrored = false }
     }
     observeRotation(device)
-
-    try applyMicrophone(newConfig.microphoneId)
-
-    let clock = session.synchronizationClock ?? CMClockGetHostTimeClock()
-    wallClockOffset = Date().timeIntervalSince1970 - CMClockGetTime(clock).seconds
-
-    let encoderChanged = encoder == nil || newConfig.width != config.width || newConfig.height != config.height
-      || newConfig.fps != config.fps
-    if encoderChanged {
-      encoder?.invalidate()
-      currentBitrate = newConfig.bitrate
-      encoder = try VideoEncoder(width: newConfig.width, height: newConfig.height, fps: newConfig.fps, bitrate: newConfig.bitrate) {
-        [weak self] data, keyframe, pts in
-        guard let self else { return }
-        self.server.sendVideo(data, keyframe: keyframe, ptsUs: self.wallClockMicros(pts))
-      }
-    } else if newConfig.bitrate != config.bitrate {
-      currentBitrate = newConfig.bitrate
-      encoder?.setBitrate(newConfig.bitrate)
-    }
-    server.setBitrate(currentBitrate)
-
-    let changed = newConfig != config
-    config = newConfig
-    let hello = helloPayload()
-    encoderLock.lock()
-    helloData = hello
-    encoderLock.unlock()
-    if changed {
-      server.sendHello(hello)
-      server.requestKeyframe()
-    }
   }
 
   private func resolveCamera(_ id: String?) throws -> AVCaptureDevice {
@@ -334,7 +389,7 @@ final class StreamEngine: NSObject {
       return Int(dims.width) == width && Int(dims.height) == height
         && (subtype == kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
           || subtype == kCVPixelFormatType_420YpCbCr8BiPlanarFullRange)
-        && format.videoSupportedFrameRateRanges.contains { $0.maxFrameRate >= Double(fps) - 0.01 }
+        && format.videoSupportedFrameRateRanges.contains { $0.minFrameRate <= Double(fps) && $0.maxFrameRate >= Double(fps) }
     }
     // Prefer the native video-range format with the lowest max fps that still fits: less sensor/ISP load, less heat.
     return candidates.min { a, b in
@@ -392,7 +447,7 @@ final class StreamEngine: NSObject {
       return
     }
     let parts = id.split(separator: "|", maxSplits: 1).map(String.init)
-    guard let port = audioSession.availableInputs?.first(where: { $0.uid == parts[0] }) else {
+    guard let uid = parts.first, let port = audioSession.availableInputs?.first(where: { $0.uid == uid }) else {
       throw LanCamError.microphone("Ese micrófono ya no está conectado.")
     }
     do {
@@ -406,12 +461,11 @@ final class StreamEngine: NSObject {
     } catch {
       throw LanCamError.microphone("No pude cambiar al micrófono elegido: \(error.localizedDescription)")
     }
-    audioConverter.reset()
   }
 
   // MARK: helpers
 
-  private func helloPayload() -> Data {
+  private func helloPayload(_ config: StreamConfig) -> Data {
     let body: [String: Any] = [
       "v": 1,
       "device": Self.deviceName,
@@ -422,19 +476,20 @@ final class StreamEngine: NSObject {
     return (try? JSONSerialization.data(withJSONObject: body)) ?? Data()
   }
 
-  private func wallClockMicros(_ pts: CMTime) -> UInt64 {
-    guard pts.isValid else { return UInt64(Date().timeIntervalSince1970 * 1_000_000) }
-    return UInt64(max(0, (pts.seconds + wallClockOffset) * 1_000_000))
+  private func wallClockMicros(_ pts: CMTime, offset: Double) -> UInt64 {
+    guard pts.isNumeric, offset.isFinite else { return UInt64(Date().timeIntervalSince1970 * 1_000_000) }
+    return UInt64(max(0, (pts.seconds + offset) * 1_000_000))
   }
 
   /// Simple adaptive bitrate: back off 25% on congestion (floor 2 Mbps); recover 10% every 5 s of clean sending.
   private func handleCongestion() {
     sessionQueue.async {
+      guard self.running, self.server.hasClient else { return }
       self.lastCongestion = Date()
       let lowered = max(2_000_000, self.currentBitrate * 3 / 4)
       guard lowered != self.currentBitrate else { return }
       self.currentBitrate = lowered
-      self.encoder?.setBitrate(lowered)
+      self.videoQueue.sync { self.encoder?.setBitrate(lowered) }
       self.server.setBitrate(lowered)
     }
   }
@@ -446,7 +501,7 @@ final class StreamEngine: NSObject {
       else { return }
       self.lastCongestion = Date()
       self.currentBitrate = min(self.config.bitrate, self.currentBitrate * 11 / 10)
-      self.encoder?.setBitrate(self.currentBitrate)
+      self.videoQueue.sync { self.encoder?.setBitrate(self.currentBitrate) }
       self.server.setBitrate(self.currentBitrate)
     }
   }
@@ -456,11 +511,16 @@ final class StreamEngine: NSObject {
     statusTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
       self?.emitStatus()
       self?.recoverBitrate()
+      self?.sessionQueue.async { [weak self] in self?.recoverSession() }
     }
     emitStatus()
   }
 
   private func emitStatus() {
+    sessionQueue.async { self.collectStatus() }
+  }
+
+  private func collectStatus() {
     let stats = server.takeStats()
     let thermal: String
     switch ProcessInfo.processInfo.thermalState {
@@ -470,6 +530,7 @@ final class StreamEngine: NSObject {
     case .critical: thermal = "critical"
     @unknown default: thermal = "nominal"
     }
+    let clientIP = stats.peer
     let state = !running ? "stopped" : (clientIP == nil ? "waiting" : "streaming")
     var body: [String: Any] = [
       "state": state,
@@ -482,7 +543,7 @@ final class StreamEngine: NSObject {
     ]
     if let clientIP { body["client"] = clientIP }
     if let ip = Self.wifiAddress() { body["ip"] = ip }
-    onStatus?(body)
+    DispatchQueue.main.async { [body] in self.onStatus?(body) }
   }
 
   static func wifiAddress() -> String? {
@@ -526,6 +587,7 @@ final class StreamEngine: NSObject {
   // MARK: notifications
 
   @objc private func routeChanged(_ note: Notification) {
+    audioQueue.async { self.audioConverter.reset() }
     onDevicesChanged?()
   }
 
@@ -533,33 +595,113 @@ final class StreamEngine: NSObject {
     onDevicesChanged?()
   }
 
-  /// iOS tears down listening sockets while the app is suspended; reopen on return.
-  @objc private func willEnterForeground(_ note: Notification) {
+  @objc private func sessionInterrupted(_ note: Notification) {
     sessionQueue.async {
       guard self.running else { return }
-      try? self.server.start(port: self.config.port, name: Self.deviceName)
-      if !self.session.isRunning { self.session.startRunning() }
+      self.server.resync()
+      self.needsSessionRecovery = true
+    }
+  }
+
+  @objc private func sessionEndedInterruption(_ note: Notification) {
+    sessionQueue.async {
+      self.needsSessionRecovery = true
+      self.recoverSession()
+    }
+  }
+
+  @objc private func audioInterrupted(_ note: Notification) {
+    guard let value = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt else { return }
+    sessionQueue.async {
+      self.audioSessionReady = false
+      self.audioQueue.sync { self.audioConverter.reset() }
+      self.needsSessionRecovery = true
+      if value == AVAudioSession.InterruptionType.ended.rawValue { self.recoverSession() }
+    }
+  }
+
+  @objc private func runtimeError(_ note: Notification) {
+    sessionQueue.async {
+      guard self.running else { return }
+      self.audioSessionReady = false
+      self.needsEncoderReset = true
+      self.needsSessionRecovery = true
+    }
+  }
+
+  /// Retry at most once per timer tick if the media services or encoder are still unavailable.
+  private func recoverSession() {
+    guard running, !inBackground else { return }
+    if needsListener {
+      do {
+        try server.start(port: config.port, name: Self.deviceName)
+        needsListener = false
+      } catch { /* Keep the preview alive and retry on the next tick. */ }
+    }
+    guard !session.isInterrupted else { return }
+    if needsSessionRecovery {
+      do {
+        try configureAudioSession()
+        try? applyMicrophone(config.microphoneId)
+        audioQueue.sync { audioConverter.reset() }
+        updateCaptureDemand()
+        synchronizeClocks()
+        server.resync()
+        needsSessionRecovery = !session.isRunning && (!dimmed || server.hasClient)
+      } catch { return }
+    }
+    if needsEncoderReset {
+      guard let replacement = try? makeEncoder(config, bitrate: currentBitrate) else { return }
+      videoQueue.sync {
+        server.resync()
+        encoder?.invalidate()
+        encoder = replacement
+      }
+      needsEncoderReset = false
+    }
+  }
+
+  @objc private func didEnterBackground(_ note: Notification) {
+    sessionQueue.async {
+      self.inBackground = true
+      guard self.running else { return }
+      self.server.stop()
+      if self.session.isRunning { self.session.stopRunning() }
+    }
+    if let savedBrightness { UIScreen.main.brightness = savedBrightness }
+  }
+
+  /// iOS tears down listening sockets while the app is suspended; reopen on return.
+  @objc private func willEnterForeground(_ note: Notification) {
+    if savedBrightness != nil { UIScreen.main.brightness = 0.01 }
+    sessionQueue.async {
+      self.inBackground = false
+      guard self.running else { return }
+      self.needsListener = true
+      self.needsSessionRecovery = true
+      self.recoverSession()
     }
   }
 }
 
 extension StreamEngine: AVCaptureVideoDataOutputSampleBufferDelegate, AVCaptureAudioDataOutputSampleBufferDelegate {
   func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
-    // Encode only while a PC is watching: no heat or battery spent when idle.
-    guard server.hasClient else { return }
+    let pts = CMSampleBufferGetPresentationTimeStamp(sampleBuffer)
     if output === videoOutput {
-      guard let encoder, let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
-      encoder.encode(
-        pixelBuffer,
-        pts: CMSampleBufferGetPresentationTimeStamp(sampleBuffer),
-        forceKeyframe: server.takeKeyframeRequest()
-      )
-    } else if let pcm = audioConverter.convert(sampleBuffer) {
-      server.sendAudio(pcm, ptsUs: wallClockMicros(CMSampleBufferGetPresentationTimeStamp(sampleBuffer)))
+      guard let encoder, let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer),
+        CVPixelBufferGetWidth(pixelBuffer) == Int(encoder.width),
+        CVPixelBufferGetHeight(pixelBuffer) == Int(encoder.height),
+        let capture = server.beginCapture(video: true)
+      else { return }
+      encoder.encode(pixelBuffer, pts: pts, micros: wallClockMicros(pts, offset: videoClockOffset), capture: capture)
+    } else if let capture = server.beginCapture(video: false),
+      let packet = audioConverter.convert(sampleBuffer, pts: wallClockMicros(pts, offset: audioClockOffset))
+    {
+      server.send(packet, capture: capture, video: false)
     }
   }
 
   func captureOutput(_ output: AVCaptureOutput, didDrop sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
-    if output === videoOutput { capturedDrops += 1 }
+    if output === videoOutput { server.recordDrop() }
   }
 }

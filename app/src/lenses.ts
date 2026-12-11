@@ -7,7 +7,7 @@ export type LensOption = {
   kind: LensKind;
   /** What the lens bar shows: "0,5×", "1×", "Tele", "Auto", "USB"; the front camera uses an icon. */
   short: string;
-  /** Full name, shown above the bar for the selected lens. */
+  /** Full name for VoiceOver. */
   caption: string;
 };
 
@@ -41,7 +41,7 @@ function describe(camera: Camera): LensOption {
     case 'external':
       return { camera, kind: 'external', short: 'USB', caption: camera.name };
     default:
-      return { camera, kind: 'auto', short: 'Auto', caption: 'Cambia de lente sola' };
+      return { camera, kind: 'auto', short: 'Auto', caption: 'Lente automático' };
   }
 }
 

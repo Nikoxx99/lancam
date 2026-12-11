@@ -1,10 +1,8 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { LensOption } from '../lenses';
-import { color, radius, space, type } from '../theme';
+import { color, radius, size, space, type } from '../theme';
 
-/** Lens switcher in a translucent capsule, like the zoom buttons of the iOS camera. */
 export function LensBar({
   options,
   value,
@@ -17,50 +15,47 @@ export function LensBar({
   if (options.length < 2) return null;
   return (
     <View style={styles.bar} accessibilityRole="radiogroup">
-      {options.map((option) => {
-        const selected = option.camera.id === value;
-        return (
-          <Pressable
-            key={option.camera.id}
-            accessibilityRole="radio"
-            accessibilityLabel={option.caption}
-            accessibilityState={{ selected }}
-            onPress={() => onChange(option.camera.id)}
-            hitSlop={4}
-            style={[styles.lens, selected && styles.selected]}
-          >
-            {option.kind === 'front' ? (
-              <Ionicons name="camera-reverse-outline" size={18} color={selected ? color.highlight : color.text} />
-            ) : (
-              <Text style={[type.micro, styles.short, selected && styles.shortSelected]}>{option.short}</Text>
-            )}
-          </Pressable>
-        );
-      })}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} bounces={false}>
+        {options.map(({ camera, caption, short }) => {
+          const selected = camera.id === value;
+          return (
+            <Pressable
+              key={camera.id}
+              accessibilityRole="radio"
+              accessibilityLabel={caption}
+              accessibilityState={{ selected }}
+              onPress={() => onChange(camera.id)}
+              style={styles.lens}
+            >
+              <View style={[styles.face, selected && styles.selected]}>
+                <Text style={[type.label, selected && styles.active]}>{short}</Text>
+              </View>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   bar: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    maxWidth: '100%',
     alignSelf: 'center',
-    gap: space.xs,
-    padding: space.xs,
     borderRadius: radius.pill,
+    overflow: 'hidden',
     backgroundColor: color.glass,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     borderColor: color.glassLine,
   },
-  lens: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
+  lens: { minWidth: size.control, minHeight: size.control, justifyContent: 'center', padding: space.xs },
+  face: {
+    paddingHorizontal: space.sm,
+    minHeight: 36,
     justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: radius.pill,
   },
-  selected: { backgroundColor: 'rgba(255,255,255,0.12)' },
-  short: { fontSize: 12 },
-  shortSelected: { color: color.highlight, fontSize: 13 },
+  selected: { backgroundColor: color.accent },
+  active: { color: color.onAccent },
 });

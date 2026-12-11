@@ -15,6 +15,7 @@ EXPORTS
   obs_source_output_video2
   obs_source_output_audio
   obs_source_set_async_unbuffered
+  obs_source_update_properties
   obs_data_create_from_json
   obs_data_get_obj
   obs_data_get_string

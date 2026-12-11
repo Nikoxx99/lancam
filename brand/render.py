@@ -32,6 +32,39 @@ logo = BRAND / "lancam-logo.svg"
 mark = BRAND / "lancam-mark.svg"
 social = BRAND / "lancam-social.svg"
 
+# Keep standalone SVGs portable. The icon and custom lettering are the two masters.
+def contents(path: Path) -> str:
+    return path.read_text(encoding="utf-8").split("</title>", 1)[1].split("</svg>")[0]
+
+
+def compose(path: Path, w: int, h: int, body: str) -> None:
+    path.write_text(
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}">\n'
+        f"  <title>LanCam</title>\n{body}\n</svg>\n",
+        encoding="utf-8",
+    )
+
+
+tile = contents(icon).replace('<rect width="1024"', '<rect rx="232" width="1024"')
+letters = contents(BRAND / "wordmark.svg")
+compose(mark, 1024, 1024, tile)
+for path, ink in [(logo, "#09131B"), (BRAND / "lancam-logo-dark.svg", "#F5FCFF")]:
+    compose(path, 980, 280, f"""
+  <g transform="translate(20 20) scale(.234375)">{tile}</g>
+  <g transform="translate(300 77) scale(1.14)" color="{ink}">{letters}</g>""")
+
+compose(social, 1280, 640, f"""
+  <rect width="1280" height="640" fill="#09131B"/>
+  <g transform="translate(800 112) scale(.40625)">{tile}</g>
+  <g transform="translate(86 184)" color="#F5FCFF">{letters}</g>
+  <g font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="42">
+    <text x="88" y="388" fill="#F5FCFF">Your iPhone as a webcam and mic</text>
+    <text x="88" y="452" fill="#55EBD0">Windows · OBS Studio · 1080p60</text>
+  </g>""")
+
+(BRAND / "png").mkdir(exist_ok=True)
+render(mark, 256).save(BRAND / "png/lancam.ico", sizes=[(s, s) for s in (16, 24, 32, 48, 64, 128, 256)])
+
 # App
 save(render(icon, 1024), ROOT / "app/assets/icon.png", opaque=True)
 save(render(mark, 1024), ROOT / "app/assets/splash-icon.png")

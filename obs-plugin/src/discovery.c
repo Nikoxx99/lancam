@@ -35,6 +35,9 @@ struct resolve_ctx {
 	wchar_t instance[256];
 };
 
+/* A restart can overlap another source's creation or destruction. Serialize lifecycle
+ * operations separately: browse_end_locked releases the table lock to drain callbacks. */
+static SRWLOCK lifecycle = SRWLOCK_INIT;
 static SRWLOCK lock = SRWLOCK_INIT;
 static struct entry entries[LANCAM_MAX_PHONES];
 static long users;
@@ -239,24 +242,29 @@ static void browse_end_locked(void)
 
 void lancam_discovery_start(void)
 {
+	AcquireSRWLockExclusive(&lifecycle);
 	AcquireSRWLockExclusive(&lock);
 	if (users++ == 0)
 		browse_begin();
 	ReleaseSRWLockExclusive(&lock);
+	ReleaseSRWLockExclusive(&lifecycle);
 }
 
 void lancam_discovery_stop(void)
 {
+	AcquireSRWLockExclusive(&lifecycle);
 	AcquireSRWLockExclusive(&lock);
 	if (users > 0 && --users == 0) {
 		browse_end_locked();
 		memset(entries, 0, sizeof(entries));
 	}
 	ReleaseSRWLockExclusive(&lock);
+	ReleaseSRWLockExclusive(&lifecycle);
 }
 
 void lancam_discovery_restart(void)
 {
+	AcquireSRWLockExclusive(&lifecycle);
 	AcquireSRWLockExclusive(&lock);
 	if (users > 0) {
 		browse_end_locked();
@@ -264,6 +272,7 @@ void lancam_discovery_restart(void)
 		browse_begin();
 	}
 	ReleaseSRWLockExclusive(&lock);
+	ReleaseSRWLockExclusive(&lifecycle);
 }
 
 static int compare_phones(const void *a, const void *b)

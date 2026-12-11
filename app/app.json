@@ -2,11 +2,11 @@
   "expo": {
     "name": "LanCam",
     "slug": "lancam",
-    "version": "0.2.1",
+    "version": "0.3.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#0B0B0C",
+    "backgroundColor": "#09131B",
     "platforms": [
       "ios",
       "web"

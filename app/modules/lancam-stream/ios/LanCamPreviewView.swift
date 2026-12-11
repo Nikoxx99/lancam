@@ -15,15 +15,14 @@ final class LanCamPreviewView: ExpoView {
     super.init(appContext: appContext)
     clipsToBounds = true
     backgroundColor = .black
-    previewLayer.session = StreamEngine.shared.session
     previewLayer.videoGravity = .resizeAspectFill
     layer.addSublayer(previewLayer)
     deviceObserver = NotificationCenter.default.addObserver(
       forName: StreamEngine.deviceChanged, object: nil, queue: .main
     ) { [weak self] note in
-      self?.attach(note.object as? AVCaptureDevice)
+      guard let self, self.window != nil else { return }
+      self.attach(note.object as? AVCaptureDevice)
     }
-    attach(StreamEngine.shared.currentDevice)
   }
 
   @available(*, unavailable)
@@ -33,6 +32,19 @@ final class LanCamPreviewView: ExpoView {
 
   deinit {
     if let deviceObserver { NotificationCenter.default.removeObserver(deviceObserver) }
+  }
+
+  override func didMoveToWindow() {
+    super.didMoveToWindow()
+    // React Native may retain a detached view for reuse. Drop its preview connection
+    // immediately in screen-saver mode without touching the PC's video output.
+    if window == nil {
+      attach(nil)
+      previewLayer.session = nil
+    } else if previewLayer.session == nil {
+      previewLayer.session = StreamEngine.shared.session
+      attach(StreamEngine.shared.currentDevice)
+    }
   }
 
   override func layoutSubviews() {

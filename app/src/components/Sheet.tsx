@@ -35,14 +35,27 @@ export function Sheet({
           style={[
             styles.panel,
             landscape
-              ? [styles.side, { paddingTop: insets.top + space.lg, paddingRight: insets.right + space.lg, paddingBottom: insets.bottom + space.lg }]
+              ? [
+                  styles.side,
+                  {
+                    paddingTop: insets.top + space.lg,
+                    paddingRight: insets.right + space.lg,
+                    paddingBottom: insets.bottom + space.lg,
+                  },
+                ]
               : [styles.bottom, { paddingBottom: insets.bottom + space.lg, maxHeight: height * 0.75 }],
           ]}
         >
           {!landscape ? <View style={styles.grabber} /> : null}
           <View style={styles.header}>
-            <Text style={type.headline}>{title}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Cerrar" onPress={onClose} hitSlop={10} style={styles.close}>
+            <Text style={type.title}>{title}</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Cerrar"
+              onPress={onClose}
+              hitSlop={10}
+              style={styles.close}
+            >
               <Ionicons name="close" size={18} color={color.textSecondary} />
             </Pressable>
           </View>
@@ -85,16 +98,10 @@ export function OptionRow({
         </View>
       ) : null}
       <View style={styles.rowText}>
-        <Text style={type.body} numberOfLines={1}>
-          {title}
-        </Text>
-        {detail ? (
-          <Text style={type.footnote} numberOfLines={2}>
-            {detail}
-          </Text>
-        ) : null}
+        <Text style={type.headline}>{title}</Text>
+        {detail ? <Text style={type.footnote}>{detail}</Text> : null}
       </View>
-      {selected ? <Ionicons name="checkmark" size={20} color={color.accent} /> : null}
+      {selected ? <Ionicons name="checkmark" size={22} color={color.accent} /> : null}
     </Pressable>
   );
 }
@@ -114,18 +121,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
   },
   side: {
-    width: 380,
+    width: 400,
+    maxWidth: '95%',
     height: '100%',
     paddingLeft: space.lg,
     borderTopLeftRadius: radius.xl,
     borderBottomLeftRadius: radius.xl,
   },
   grabber: { alignSelf: 'center', width: 36, height: 5, borderRadius: 3, backgroundColor: color.controlPressed },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 32 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: size.control },
   close: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
+    width: 36,
+    height: 36,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: color.control,

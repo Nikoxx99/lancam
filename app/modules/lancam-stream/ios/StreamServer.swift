@@ -9,37 +9,34 @@ import Foundation
 ///   so we flush stale frames, wait for a fresh keyframe and tell the engine to lower the bitrate.
 ///   The PC always shows "now", never a growing delay.
 final class StreamServer {
-  enum MessageType: UInt8 {
-    case hello = 0x01
-    case video = 0x02
-    case audio = 0x03
-    case requestKeyframe = 0x10
-  }
-
-  static let flagKeyframe: UInt8 = 0x01
   static let serviceType = "_lancam._tcp."
 
   struct Stats {
     var videoFrames = 0
     var videoBytes = 0
     var droppedFrames = 0
+    var peer: String?
   }
 
-  /// Called (from a background thread) when the PC connects or disconnects. nil = no PC.
-  var onClientChanged: ((String?) -> Void)?
-  /// Called when the network is too slow for the current bitrate.
-  var onCongestion: (() -> Void)?
-  /// Builds the HELLO payload for a new connection.
-  var makeHello: (() -> Data)?
+  struct Capture {
+    let generation: UInt64
+    let forceKeyframe: Bool
+  }
 
-  private let lock = NSLock()
+  /// Callbacks only schedule work on the session queue. Never wait on it from the network threads.
+  var onClientChanged: (() -> Void)?
+  var onCongestion: (() -> Void)?
+
+  // One lock protects client identity, queue admission and consumption. No socket I/O while waiting.
+  private let lock = NSCondition()
   private var listenFD: Int32 = -1
+  private var listenerGeneration: UInt64 = 0
   private var client: Client?
-  private var keyframeRequested = false
+  private var hello = Data()
+  private var queue = StreamQueue()
   private var stats = Stats()
   private var bitrate = 10_000_000
   private var netService: NetService?
-  private(set) var port: UInt16 = 0
 
   // MARK: lifecycle
 
@@ -68,10 +65,11 @@ final class StreamServer {
 
     lock.lock()
     listenFD = fd
-    self.port = port
+    listenerGeneration &+= 1
+    let generation = listenerGeneration
     lock.unlock()
 
-    let thread = Thread { [weak self] in self?.acceptLoop(fd) }
+    let thread = Thread { [weak self] in self?.acceptLoop(fd, generation: generation) }
     thread.name = "lancam.accept"
     thread.qualityOfService = .userInitiated
     thread.start()
@@ -87,41 +85,23 @@ final class StreamServer {
     lock.lock()
     let fd = listenFD
     listenFD = -1
-    let current = client
-    client = nil
+    listenerGeneration &+= 1
+    replaceClient(nil)
     lock.unlock()
     if fd >= 0 {
       Darwin.shutdown(fd, SHUT_RDWR)
       close(fd)
     }
-    current?.close()
     DispatchQueue.main.async { [weak self] in
       self?.netService?.stop()
       self?.netService = nil
     }
   }
 
-  // MARK: state shared with the capture threads
-
   var hasClient: Bool {
     lock.lock()
     defer { lock.unlock() }
     return client != nil
-  }
-
-  func requestKeyframe() {
-    lock.lock()
-    keyframeRequested = true
-    lock.unlock()
-  }
-
-  /// Returns true once per pending keyframe request.
-  func takeKeyframeRequest() -> Bool {
-    lock.lock()
-    defer { lock.unlock() }
-    let pending = keyframeRequested
-    keyframeRequested = false
-    return pending
   }
 
   func setBitrate(_ value: Int) {
@@ -134,63 +114,96 @@ final class StreamServer {
   func takeStats() -> Stats {
     lock.lock()
     defer { lock.unlock() }
-    let current = stats
-    stats = Stats()
-    return current
+    stats.peer = client?.peer
+    stats.droppedFrames = queue.takeDrops()
+    defer { stats = Stats() }
+    return stats
   }
 
-  // MARK: sending
-
-  func sendHello(_ payload: Data) {
+  func setHello(_ payload: Data) {
+    let packet = StreamPacket.hello(payload)
     lock.lock()
-    let current = client
+    hello = packet
+    if client != nil {
+      queue.reset(hello: hello, newConnection: false)
+      lock.signal()
+    }
     lock.unlock()
-    current?.enqueue(Self.frame(.hello, flags: 0, pts: 0, payload: payload), isVideo: false)
   }
 
-  func sendVideo(_ payload: Data, keyframe: Bool, ptsUs: UInt64) {
+  func resync() {
     lock.lock()
-    guard let current = client else {
-      lock.unlock()
-      return
+    queue.discardMedia()
+    lock.unlock()
+  }
+
+  func recordDrop() {
+    lock.lock()
+    if client != nil { queue.recordDrop() }
+    lock.unlock()
+  }
+
+  func encodingFailed(_ capture: Capture) -> Bool {
+    lock.lock()
+    defer { lock.unlock() }
+    guard client != nil, capture.generation == queue.generation else { return false }
+    queue.recordDrop()
+    queue.discardMedia()
+    return true
+  }
+
+  /// Check pressure before conversion or compression, including the in-flight TCP write.
+  func beginCapture(video: Bool) -> Capture? {
+    lock.lock()
+    defer { lock.unlock() }
+    guard client != nil else { return nil }
+    let now = DispatchTime.now().uptimeNanoseconds
+    if queue.expire(at: now) { onCongestion?() }
+    if queue.blocked(at: now) {
+      if video { queue.recordDrop() }
+      return nil
     }
-    let maxQueued = max(bitrate / 8 * 120 / 1000, 200_000)  // ~120 ms of video
-    if current.waitingKeyframe && !keyframe {
-      stats.droppedFrames += 1
-      lock.unlock()
-      return
-    }
-    if current.queuedVideoBytes + payload.count > maxQueued && !keyframe {
-      let flushed = current.flushVideo()
-      current.waitingKeyframe = true
-      keyframeRequested = true
-      stats.droppedFrames += flushed + 1
-      lock.unlock()
+    return Capture(generation: queue.generation, forceKeyframe: video && queue.takeKeyframeRequest())
+  }
+
+  func send(_ packet: Data, capture: Capture, video: Bool) {
+    lock.lock()
+    defer { lock.unlock() }
+    // Delayed VideoToolbox callbacks must never leak into a replacement PC or a new format.
+    guard client != nil, capture.generation == queue.generation else { return }
+    let now = DispatchTime.now().uptimeNanoseconds
+    if queue.expire(at: now) {
       onCongestion?()
+      if video { queue.recordDrop() }
       return
     }
-    current.waitingKeyframe = false
-    stats.videoFrames += 1
-    stats.videoBytes += payload.count
-    lock.unlock()
-    current.enqueue(
-      Self.frame(.video, flags: keyframe ? Self.flagKeyframe : 0, pts: ptsUs, payload: payload),
-      isVideo: true
-    )
-  }
-
-  func sendAudio(_ payload: Data, ptsUs: UInt64) {
-    lock.lock()
-    let current = client
-    lock.unlock()
-    guard let current, current.queuedBytes < 2_000_000 else { return }
-    current.enqueue(Self.frame(.audio, flags: 0, pts: ptsUs, payload: payload), isVideo: false)
+    if video {
+      if queue.enqueueVideo(packet, bitrate: bitrate, at: now) { onCongestion?() }
+    } else {
+      queue.enqueueAudio(packet, at: now)
+    }
+    lock.signal()
   }
 
   // MARK: internals
 
-  private func acceptLoop(_ fd: Int32) {
+  /// Called with the lock held. HELLO is installed before any producer can see the PC.
+  private func replaceClient(_ next: Client?) {
+    let previous = client
+    client = next
+    queue.reset(hello: next == nil ? nil : hello)
+    stats = Stats()
+    lock.broadcast()
+    previous?.shutdown()
+    if (previous == nil) != (next == nil) { onClientChanged?() }
+  }
+
+  private func acceptLoop(_ fd: Int32, generation: UInt64) {
     while true {
+      lock.lock()
+      let active = listenerGeneration == generation
+      lock.unlock()
+      guard active else { return }
       var addr = sockaddr_in()
       var len = socklen_t(MemoryLayout<sockaddr_in>.size)
       let clientFD = withUnsafeMutablePointer(to: &addr) {
@@ -206,57 +219,69 @@ final class StreamServer {
       let ip = String(cString: ipBuffer)
 
       lock.lock()
-      let previous = client
+      guard listenerGeneration == generation else {
+        lock.unlock()
+        close(clientFD)
+        return
+      }
       let next = Client(fd: clientFD, peer: ip, bitrate: bitrate)
-      client = next
-      keyframeRequested = true
+      replaceClient(next)
       lock.unlock()
-      previous?.close()
 
-      if let hello = makeHello?() {
-        next.enqueue(Self.frame(.hello, flags: 0, pts: 0, payload: hello), isVideo: false)
-      }
-      next.onMessage = { [weak self] type in
-        if type == MessageType.requestKeyframe.rawValue { self?.requestKeyframe() }
-      }
-      next.onClosed = { [weak self, weak next] in
-        guard let self, let next else { return }
-        self.lock.lock()
-        let wasCurrent = self.client === next
-        if wasCurrent { self.client = nil }
-        self.lock.unlock()
-        if wasCurrent { self.onClientChanged?(nil) }
-      }
-      next.start()
-      onClientChanged?(ip)
+      let writer = Thread { [weak self] in self?.writeLoop(next) }
+      writer.name = "lancam.write"
+      writer.qualityOfService = .userInitiated
+      writer.start()
+      let reader = Thread { [weak self] in self?.readLoop(next) }
+      reader.name = "lancam.read"
+      reader.qualityOfService = .userInitiated
+      reader.start()
     }
   }
 
-  static func frame(_ type: MessageType, flags: UInt8, pts: UInt64, payload: Data) -> Data {
-    var data = Data(capacity: 16 + payload.count)
-    withUnsafeBytes(of: UInt16(0x4C43).bigEndian) { data.append(contentsOf: $0) }
-    data.append(type.rawValue)
-    data.append(flags)
-    withUnsafeBytes(of: pts.bigEndian) { data.append(contentsOf: $0) }
-    withUnsafeBytes(of: UInt32(payload.count).bigEndian) { data.append(contentsOf: $0) }
-    data.append(payload)
-    return data
+  private func readLoop(_ peer: Client) {
+    while peer.readKeyframeRequest() {
+      lock.lock()
+      if client === peer { queue.requestKeyframe() }
+      lock.unlock()
+    }
+    lock.lock()
+    if client === peer { replaceClient(nil) }
+    lock.unlock()
+  }
+
+  private func writeLoop(_ peer: Client) {
+    lock.lock()
+    defer { lock.unlock() }
+    while client === peer {
+      while client === peer && queue.isEmpty { lock.wait() }
+      guard client === peer else { return }
+      let now = DispatchTime.now().uptimeNanoseconds
+      if queue.expire(at: now) { onCongestion?() }
+      guard let (data, kind) = queue.beginWrite(at: now) else { continue }
+      lock.unlock()
+      let sent = peer.writeAll(data)
+      lock.lock()
+      guard client === peer else { return }
+      if queue.expire(at: DispatchTime.now().uptimeNanoseconds) { onCongestion?() }
+      queue.endWrite()
+      guard sent else {
+        replaceClient(nil)
+        return
+      }
+      if kind == .video {
+        stats.videoFrames += 1
+        stats.videoBytes += data.count - StreamPacket.headerSize
+      }
+    }
   }
 }
 
-/// One connected PC: a writer thread draining our queue and a reader thread for control messages.
+/// Both threads retain the connection until they exit. shutdown wakes blocked I/O immediately,
+/// while deferring close prevents either thread from touching a reused file descriptor.
 private final class Client {
-  let fd: Int32
+  private let fd: Int32
   let peer: String
-  var onMessage: ((UInt8) -> Void)?
-  var onClosed: (() -> Void)?
-  var waitingKeyframe = false  // guarded by StreamServer.lock
-
-  private let condition = NSCondition()
-  private var queue: [(data: Data, isVideo: Bool)] = []
-  private var closed = false
-  private(set) var queuedBytes = 0
-  private(set) var queuedVideoBytes = 0
 
   init(fd: Int32, peer: String, bitrate: Int) {
     self.fd = fd
@@ -267,6 +292,8 @@ private final class Client {
     setsockopt(fd, SOL_SOCKET, SO_KEEPALIVE, &yes, socklen_t(MemoryLayout<Int32>.size))
     var idle: Int32 = 3
     setsockopt(fd, IPPROTO_TCP, TCP_KEEPALIVE, &idle, socklen_t(MemoryLayout<Int32>.size))
+    var timeout = timeval(tv_sec: 2, tv_usec: 0)
+    setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
     // Network service type "video" maps to Wi-Fi WMM AC_VI: higher priority on the air than best effort.
     // SO_NET_SERVICE_TYPE = 0x1116, NET_SERVICE_TYPE_VI = 3 (sys/socket.h); literal to stay SDK-agnostic.
     var serviceType: Int32 = 3
@@ -279,79 +306,22 @@ private final class Client {
     setsockopt(fd, SOL_SOCKET, SO_SNDBUF, &size, socklen_t(MemoryLayout<Int32>.size))
   }
 
-  func start() {
-    let writer = Thread { [weak self] in self?.writeLoop() }
-    writer.name = "lancam.write"
-    writer.qualityOfService = .userInteractive
-    writer.start()
-    let reader = Thread { [weak self] in self?.readLoop() }
-    reader.name = "lancam.read"
-    reader.qualityOfService = .userInitiated
-    reader.start()
-  }
-
-  func enqueue(_ data: Data, isVideo: Bool) {
-    condition.lock()
-    if !closed {
-      queue.append((data, isVideo))
-      queuedBytes += data.count
-      if isVideo { queuedVideoBytes += data.count }
-      condition.signal()
-    }
-    condition.unlock()
-  }
-
-  /// Drops queued (not yet written) video frames. Returns how many were dropped.
-  func flushVideo() -> Int {
-    condition.lock()
-    defer { condition.unlock() }
-    let before = queue.count
-    queue.removeAll { $0.isVideo }
-    queuedBytes -= queuedVideoBytes
-    queuedVideoBytes = 0
-    return before - queue.count
-  }
-
-  func close() {
-    condition.lock()
-    let wasClosed = closed
-    closed = true
-    queue.removeAll()
-    condition.broadcast()
-    condition.unlock()
-    guard !wasClosed else { return }
+  func shutdown() {
     Darwin.shutdown(fd, SHUT_RDWR)
-    onClosed?()
   }
 
-  private func writeLoop() {
-    while true {
-      condition.lock()
-      while queue.isEmpty && !closed { condition.wait() }
-      if closed {
-        condition.unlock()
-        break
-      }
-      let item = queue.removeFirst()
-      queuedBytes -= item.data.count
-      if item.isVideo { queuedVideoBytes -= item.data.count }
-      condition.unlock()
-      if !writeAll(item.data) {
-        close()
-        break
-      }
-    }
+  deinit {
     Darwin.close(fd)
   }
 
-  private func writeAll(_ data: Data) -> Bool {
+  func writeAll(_ data: Data) -> Bool {
     data.withUnsafeBytes { raw -> Bool in
       guard var pointer = raw.baseAddress else { return true }
       var remaining = raw.count
       while remaining > 0 {
         let written = Darwin.send(fd, pointer, remaining, 0)
-        if written < 0 {
-          if errno == EINTR { continue }
+        if written <= 0 {
+          if written < 0 && errno == EINTR { continue }
           return false
         }
         remaining -= written
@@ -361,19 +331,11 @@ private final class Client {
     }
   }
 
-  private func readLoop() {
-    var header = [UInt8](repeating: 0, count: 16)
-    while readExact(&header, count: 16) {
-      guard header[0] == 0x4C, header[1] == 0x43 else { break }
-      let length = Int(header[12]) << 24 | Int(header[13]) << 16 | Int(header[14]) << 8 | Int(header[15])
-      if length > 0 {
-        guard length < 1_000_000 else { break }
-        var payload = [UInt8](repeating: 0, count: length)
-        guard readExact(&payload, count: length) else { break }
-      }
-      onMessage?(header[2])
-    }
-    close()
+  func readKeyframeRequest() -> Bool {
+    var header = [UInt8](repeating: 0, count: StreamPacket.headerSize)
+    return readExact(&header, count: StreamPacket.headerSize)
+      && header[0] == 0x4C && header[1] == 0x43 && header[2] == StreamPacket.Kind.requestKeyframe.rawValue
+      && header[12...15].allSatisfy { $0 == 0 }
   }
 
   private func readExact(_ buffer: inout [UInt8], count: Int) -> Bool {

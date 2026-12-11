@@ -1,0 +1,61 @@
+name: LanCam app checks
+
+on:
+  pull_request:
+    paths:
+      - "app/**"
+      - ".github/workflows/app-checks.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  streaming:
+    runs-on: macos-26
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the native engine against the iOS SDK
+        run: |
+          df -h .
+          cd modules/lancam-stream/ios
+          xcrun --sdk iphoneos swiftc -typecheck -target arm64-apple-ios17.0 \
+            Stream{Engine,Server,Packet,Queue}.swift VideoEncoder.swift AudioPCMConverter.swift
+      - name: Verify packet framing, congestion and client handoffs
+        run: |
+          swiftc -O modules/lancam-stream/ios/{StreamPacket,StreamQueue}.swift tests/StreamPipelineTests.swift -o "$RUNNER_TEMP/packets"
+          "$RUNNER_TEMP/packets" --benchmark
+          swiftc -O modules/lancam-stream/ios/{StreamPacket,StreamQueue,StreamServer}.swift tests/StreamServerTests.swift -o "$RUNNER_TEMP/tcp"
+          "$RUNNER_TEMP/tcp"
+
+  viewfinder:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.18.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: app/.nvmrc
+          cache: pnpm
+          cache-dependency-path: app/pnpm-lock.yaml
+      - run: df -h . && pnpm install --frozen-lockfile
+      - run: pnpm exec tsc --noEmit
+      - run: pnpm exec expo export --platform web
+      - run: pnpm exec playwright install --with-deps chromium --only-shell
+      - run: node tests/viewfinder.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: viewfinder
+          path: app/screenshots/
+          if-no-files-found: error
+          retention-days: 30

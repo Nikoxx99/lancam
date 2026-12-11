@@ -1,75 +1,118 @@
-import { useEffect, useRef } from 'react';
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useEvent } from 'expo';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { LanCam, type StreamStatus } from '../../modules/lancam-stream';
 import { color, radius, size, space, type } from '../theme';
+import { ConnectionDetails, metrics } from './StreamOptions';
+import { Notice } from './Notice';
 
-export type LiveState = 'live' | 'waiting' | 'paused' | 'offline';
+function duration(seconds: number) {
+  return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+    .map((n) => String(n).padStart(2, '0'))
+    .join(':');
+}
 
-const LABEL: Record<LiveState, string> = {
-  live: 'En vivo',
-  waiting: 'Listo',
-  paused: 'En pausa',
-  offline: 'Sin Wi-Fi',
-};
-
-const DOT: Record<LiveState, string> = {
-  live: color.live,
-  waiting: color.ok,
-  paused: color.textTertiary,
-  offline: color.warn,
-};
-
-/** Translucent badge over the viewfinder. The dot breathes while waiting, like a radar. */
-export function StatusPill({ state }: { state: LiveState }) {
-  const pulse = useRef(new Animated.Value(1)).current;
-
-  useEffect(() => {
-    if (state !== 'waiting') {
-      pulse.setValue(1);
-      return;
-    }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, { toValue: 0.25, duration: 700, useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [state, pulse]);
-
+function Timer() {
+  const [start] = useState(Date.now);
+  // The native status event already refreshes this subtree once a second.
   return (
-    <View style={[styles.pill, state === 'live' && styles.live]} accessibilityRole="text">
-      <Animated.View style={[styles.dot, { backgroundColor: state === 'live' ? '#fff' : DOT[state], opacity: pulse }]} />
-      <Text style={type.label}>{LABEL[state]}</Text>
-    </View>
+    <Text style={type.mono} maxFontSizeMultiplier={1.15}>
+      {duration(Math.max(0, Math.floor((Date.now() - start) / 1000)))}
+    </Text>
   );
 }
 
-/** Small translucent capsule for numbers over the viewfinder (fps, bitrate). */
-export function GlassTag({ children }: { children: string }) {
+/** Keep the native status heartbeat out of the camera, controls and settings tree. */
+export function Connection({
+  paused,
+  bitrate,
+  error,
+  locked,
+  retry,
+}: {
+  paused: boolean;
+  bitrate: number;
+  error: string | null;
+  locked: boolean;
+  retry: () => void;
+}) {
+  const [details, setDetails] = useState(false);
+  const status = useEvent(LanCam, 'onStatus') as StreamStatus | null;
+  const live = !paused && status?.state === 'streaming';
+  const offline = !paused && !!status && !live && !status.ip;
+  const hot = !paused && (status?.thermal === 'serious' || status?.thermal === 'critical');
+  const throttled = live && status.targetKbps < bitrate / 1000;
+  const label =
+    error && !live ? 'Error' : paused ? 'En pausa' : live ? 'En vivo' : offline ? 'Sin Wi-Fi' : 'Esperando al PC';
+  const tone = error
+    ? color.live
+    : paused
+      ? color.textSecondary
+      : live
+        ? color.live
+        : offline
+          ? color.warn
+          : color.accent;
   return (
-    <View style={styles.pill}>
-      <Text style={type.metric} numberOfLines={1}>
-        {children}
-      </Text>
+    <View style={styles.column}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${label}. Ver conexión`}
+        disabled={locked}
+        onPress={() => setDetails(true)}
+        style={styles.badge}
+      >
+        <View style={[styles.dot, { backgroundColor: tone }]} />
+        <Text style={type.label} maxFontSizeMultiplier={1.15}>
+          {label}
+        </Text>
+        {live && <Timer key={status.client} />}
+        <Ionicons name={locked ? 'lock-closed' : 'chevron-forward'} size={14} color={color.textSecondary} />
+      </Pressable>
+      {details && <ConnectionDetails close={() => setDetails(false)} paused={paused} status={status} />}
+      {live && !error && !hot && !throttled && (
+        <Text numberOfLines={1} style={[type.metric, styles.metrics]}>
+          {metrics(status)}
+        </Text>
+      )}
+      {error ? (
+        <Pressable accessibilityRole="button" disabled={locked} onPress={retry}>
+          <Notice glass icon="refresh" tone={color.live} text={`${error} Toca para reintentar.`} />
+        </Pressable>
+      ) : hot ? (
+        <Notice
+          glass
+          icon="thermometer-outline"
+          tone={color.warn}
+          text="Temperatura alta. Atenúa la pantalla o baja la calidad."
+        />
+      ) : throttled ? (
+        <Notice glass icon="speedometer-outline" tone={color.warn} text="Red lenta. LanCam redujo la tasa de video." />
+      ) : offline ? (
+        <Notice glass icon="wifi-outline" tone={color.warn} text="Conecta el iPhone a la red del PC." />
+      ) : !paused && !live && !locked ? (
+        <Text style={[type.footnote, styles.hint]}>En OBS, agrega la fuente iPhone (LanCam).</Text>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  pill: {
+  column: { flex: 1, gap: space.sm, alignItems: 'flex-start' },
+  badge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.sm,
-    height: size.pill - 4,
+    minHeight: size.control,
     paddingHorizontal: space.md,
     borderRadius: radius.pill,
     backgroundColor: color.glass,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     borderColor: color.glassLine,
-    alignSelf: 'flex-start',
   },
-  live: { backgroundColor: color.live, borderColor: color.live },
-  dot: { width: 8, height: 8, borderRadius: 4 },
+  dot: { width: space.sm, height: space.sm, borderRadius: radius.pill },
+  metrics: { paddingLeft: space.md },
+  hint: { paddingHorizontal: space.sm, color: color.text },
 });

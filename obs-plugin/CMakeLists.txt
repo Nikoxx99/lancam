@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.28)
 
-project(lancam VERSION 0.1.0 LANGUAGES C)
+project(lancam VERSION 0.2.0 LANGUAGES C)
 
 if(NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
   message(FATAL_ERROR "LanCam's OBS plugin builds with MSVC for 64-bit Windows")

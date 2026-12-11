@@ -1,37 +1,41 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 320" width="980" height="320">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 280" width="980" height="280">
   <title>LanCam</title>
-  <g transform="translate(16 16) scale(0.28125)">
-  
+
+  <g transform="translate(20 20) scale(.234375)">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#3AA0FF"/>
-      <stop offset="1" stop-color="#0A52D6"/>
+    <radialGradient id="body" cx="0.22" cy="0.04" r="1.12">
+      <stop stop-color="#203641"/>
+      <stop offset=".55" stop-color="#0B161F"/>
+      <stop offset="1" stop-color="#03070D"/>
+    </radialGradient>
+    <linearGradient id="ring" x1="0.15" y1="0" x2=".72" y2="1">
+      <stop stop-color="#A1FFE1"/>
+      <stop offset=".48" stop-color="#39EAC9"/>
+      <stop offset="1" stop-color="#00A3D7"/>
     </linearGradient>
-    <radialGradient id="glass" cx="0.38" cy="0.34" r="0.8">
-      <stop offset="0" stop-color="#2C3B57"/>
-      <stop offset="0.55" stop-color="#101727"/>
-      <stop offset="1" stop-color="#04060B"/>
-    </radialGradient>
-    <radialGradient id="iris" cx="0.4" cy="0.38" r="0.7">
-      <stop offset="0" stop-color="#7CC4FF"/>
-      <stop offset="1" stop-color="#1468E8"/>
-    </radialGradient>
-    <clipPath id="squircle"><rect width="1024" height="1024" rx="230"/></clipPath>
+    <linearGradient id="finder" x1=".25" y1="0" x2=".65" y2="1">
+      <stop stop-color="#FCFFFF"/>
+      <stop offset="1" stop-color="#B6DFEF"/>
+    </linearGradient>
   </defs>
-  <g clip-path="url(#squircle)">
-  <rect width="1024" height="1024" fill="url(#bg)"/>
-  <!-- Broadcast waves -->
-  <g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-width="62">
-    <path d="M 591.5 272.9 A 330 330 0 0 1 751.1 432.5" opacity="0.95"/>
-    <path d="M 638 173.2 A 440 440 0 0 1 850.8 386" opacity="0.7"/>
-  </g>
-  <!-- Lens -->
-  <circle cx="452" cy="572" r="252" fill="#FFFFFF"/>
-  <circle cx="452" cy="572" r="198" fill="url(#glass)"/>
-  <circle cx="452" cy="572" r="96" fill="url(#iris)"/>
-  <circle cx="452" cy="572" r="38" fill="#04060B"/>
-  <circle cx="384" cy="502" r="34" fill="#FFFFFF" opacity="0.9"/>
+  <rect rx="232" width="1024" height="1024" fill="url(#body)"/>
+  <g transform="translate(13 0)">
+  <path fill="url(#ring)" d="M704 297 A338 338 0 1 0 704 727 Q719 708 699 693 L619 633 Q605 619 593.5 636 A195 195 0 1 1 593.5 388 Q605 405 619 391 L699 331 Q719 316 704 297Z"/>
+  <circle cx="443" cy="512" r="104" fill="url(#finder)"/>
+  <path fill="url(#finder)" d="M601 540 Q563 512 601 484 L840 315 Q893 277 893 343 V681 Q893 747 840 709Z"/>
   </g>
 </g>
-  <text x="340" y="212" font-family="Segoe UI, SF Pro Display, Helvetica, Arial, sans-serif" font-weight="700" font-size="168" letter-spacing="-4" fill="#0B0B0C">LanCam</text>
+  <g transform="translate(300 77) scale(1.14)" color="#09131B">
+  <defs>
+    <path id="a" fill-rule="evenodd" d="M3 48C7 30 22 24 41 24C63 24 77 34 77 56V108H55V98C49 106 40 110 28 110C12 110 1 101 1 86C1 68 14 62 34 59L54 56V54C54 46 49 42 40 42C32 42 27 45 25 51ZM54 71L38 74C28 76 24 78 24 84C24 90 29 93 36 93C47 93 54 86 54 77Z"/>
+  </defs>
+  <g fill="currentColor">
+    <path d="M2 3H26V87H70V108H2Z"/>
+    <use href="#a" x="75"/>
+    <path d="M165 26H187V38C192 29 201 24 213 24C232 24 242 36 242 56V108H219V61C219 49 214 44 205 44C195 44 188 51 188 63V108H165Z"/>
+    <path d="M353 36L330 42C327 29 318 22 305 22C288 22 278 35 278 56C278 77 288 89 305 89C318 89 327 82 330 70L353 76C348 97 330 111 305 111C274 111 253 89 253 56C253 22 274 1 305 1C330 1 348 14 353 36Z"/>
+    <use href="#a" x="358"/>
+    <path d="M448 26H470V37C475 29 483 24 495 24C507 24 515 29 520 39C526 29 536 24 548 24C567 24 578 36 578 56V108H555V61C555 49 550 44 541 44C532 44 525 51 525 63V108H502V61C502 49 498 44 488 44C478 44 471 51 471 63V108H448Z"/>
+  </g>
+</g>
 </svg>

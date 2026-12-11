@@ -15,6 +15,8 @@ Key facts:
 - Not supported yet: USB connection, macOS or Linux receivers, HEVC.
 - Author: Nicolas Echeverry (GitHub: Nikoxx99).
 
+- [Windows x64 installer for OBS Studio 32+](https://github.com/Nikoxx99/lancam/releases/latest/download/lancam-obs-windows-x64.exe). Close OBS before installing or updating.
+
 ## Docs
 
 - [README](https://github.com/Nikoxx99/lancam/blob/main/README.md): features, latency design, requirements, installation and usage.

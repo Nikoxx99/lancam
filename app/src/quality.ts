@@ -18,7 +18,7 @@ export const QUALITIES: Quality[] = [
   {
     id: '720p30',
     label: '720p · 30',
-    detail: 'Menos calor y batería. Para Wi-Fi congestionado.',
+    detail: 'Menor consumo de batería y de red.',
     width: 1280,
     height: 720,
     fps: 30,
@@ -27,7 +27,7 @@ export const QUALITIES: Quality[] = [
   {
     id: '1080p30',
     label: '1080p · 30',
-    detail: 'La mejor para llamadas.',
+    detail: 'Para llamadas y emisiones largas.',
     width: 1920,
     height: 1080,
     fps: 30,
@@ -36,7 +36,7 @@ export const QUALITIES: Quality[] = [
   {
     id: '1080p60',
     label: '1080p · 60',
-    detail: 'Movimiento fluido para transmitir en OBS. Pide más Wi-Fi.',
+    detail: 'Para escenas con movimiento. Usa más batería.',
     width: 1920,
     height: 1080,
     fps: 60,
@@ -54,4 +54,10 @@ export function cameraSupports(camera: Camera | undefined, quality: Quality): bo
   if (!camera) return true;
   if (quality.height < 1080) return true;
   return quality.fps > 30 ? camera.supports1080p60 : camera.supports1080p30;
+}
+
+export function supportedQuality(camera: Camera | undefined, id: QualityId): QualityId {
+  const requested = qualityById(id);
+  if (cameraSupports(camera, requested)) return requested.id;
+  return camera?.supports1080p30 ? '1080p30' : '720p30';
 }

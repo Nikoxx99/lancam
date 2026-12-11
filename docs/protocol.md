@@ -38,7 +38,9 @@ Ejemplo de HELLO:
 ## Reglas para baja latencia
 
 - **Sin B-frames.** Cada cuadro se puede mostrar apenas se decodifica.
-- **El iPhone nunca acumula atraso.** Si su cola de envío pasa de ~120 ms de video, descarta los cuadros pendientes, espera un keyframe nuevo y baja el bitrate un 25 %. Lo recupera un 10 % cada 5 s sin congestión.
+- **El iPhone nunca acumula atraso.** El límite de video en espera equivale a 120 ms al bitrate actual, con excepción de un único cuadro clave grande. Si la cola supera ese límite o el contenido pendiente cumple 120 ms (reloj monotónico), el emisor descarta contenido atrasado, pide un cuadro clave y reduce el bitrate un 25 %. Lo recupera un 10 % cada 5 s sin congestión.
+- Si una escritura TCP lleva 120 ms bloqueada, se evita comprimir y convertir más muestras hasta que termine. Una escritura parcial conserva el orden del paquete. El socket tiene un tiempo de espera de envío de 2 s. Cada conexión o cambio de formato invalida las muestras anteriores.
 - **El PC tampoco.** Si el decodificador acumula 6 cuadros, los descarta y pide un keyframe (`0x10`).
-- **Audio con colchón corto.** El PC reproduce con 40 ms de colchón. Si llega a 160 ms, recorta hasta volver a 40 ms.
+- El plugin de OBS comparte con FFmpeg los paquetes recibidos. Cuando pierde la conexión limpia el último cuadro y vuelve a intentar a los 250 ms. Tras 1,5 s sin recibir datos cierra la sesión. Si falta la referencia de video, reitera la petición de cuadro clave con un intervalo mínimo de 300 ms.
+- **Audio del receptor Python.** Este receptor reproduce con 40 ms de colchón. Si llega a 160 ms, recorta hasta volver a 40 ms.
 - Después de un HELLO, el PC reinicia el decodificador y descarta todo hasta el siguiente keyframe.

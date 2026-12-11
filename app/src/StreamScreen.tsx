@@ -1,555 +1,285 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useEvent, useEventListener } from 'expo';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useRef, useState } from 'react';
+import { ActivityIndicator, Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import {
-  CameraPreview,
-  LanCam,
-  type Camera,
-  type Microphone,
-  type StreamOptions,
-  type StreamStatus,
-} from '../modules/lancam-stream';
-import { PrimaryButton, RoundButton, SettingPill, ShutterButton, type IconName } from './components/Buttons';
+import { CameraPreview } from '../modules/lancam-stream';
+import { PrimaryButton, RoundButton, SettingButton, ShutterButton } from './components/Buttons';
 import { LensBar } from './components/LensBar';
-import { Notice } from './components/Notice';
-import { OptionRow, Sheet } from './components/Sheet';
-import { GlassTag, StatusPill, type LiveState } from './components/StatusPill';
+import { Connection } from './components/StatusPill';
+import { StreamOptions, type Panel } from './components/StreamOptions';
 import { defaultCamera, lensOptions } from './lenses';
-import { cameraSupports, QUALITIES, qualityById } from './quality';
-import { DEFAULT_SETTINGS, loadSettings, saveSettings, type Settings } from './settings';
-import { color, radius, space, type, useLayout } from './theme';
-
-const PORT = 8547;
-
-type Phase = 'loading' | 'denied' | 'ready';
-type SheetId = 'quality' | 'mic' | 'help' | null;
+import { color, radius, size, space, type, useLayout } from './theme';
+import { useStream } from './useStream';
 
 export function StreamScreen() {
-  const layout = useLayout();
-  const [phase, setPhase] = useState<Phase>('loading');
-  const [cameras, setCameras] = useState<Camera[]>([]);
-  const [microphones, setMicrophones] = useState<Microphone[]>([]);
-  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
-  const [paused, setPaused] = useState(false);
-  const [dimmed, setDimmed] = useState(false);
-  const [sheet, setSheet] = useState<SheetId>(null);
-  const [error, setError] = useState<string | null>(null);
-  const started = useRef(false);
+  const { landscape, width, height, insets } = useLayout();
+  const {
+    cameras,
+    microphones,
+    settings,
+    quality,
+    phase,
+    dimmed,
+    paused,
+    error,
+    change,
+    retry,
+    setDimmed,
+    togglePause,
+  } = useStream();
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const [locked, setLocked] = useState(false);
+  const [grid, setGrid] = useState(false);
+  const lastRear = useRef<string | null>(null);
 
-  const status = useEvent(LanCam, 'onStatus') as StreamStatus | null;
-
-  const reloadMicrophones = useCallback(() => {
-    LanCam.getMicrophones().then(setMicrophones).catch((e: Error) => setError(e.message));
-  }, []);
-  useEventListener(LanCam, 'onDevicesChanged', reloadMicrophones);
-
-  // Permissions, device lists and saved choices.
-  useEffect(() => {
-    (async () => {
-      const granted = await LanCam.requestPermissions();
-      if (!granted) {
-        setPhase('denied');
-        return;
-      }
-      const [cams, mics, saved] = await Promise.all([LanCam.getCameras(), LanCam.getMicrophones(), loadSettings()]);
-      setCameras(cams);
-      setMicrophones(mics);
-      setSettings({
-        ...saved,
-        cameraId: cams.some((c) => c.id === saved.cameraId) ? saved.cameraId : (defaultCamera(cams)?.id ?? null),
-        microphoneId: mics.some((m) => m.id === saved.microphoneId) ? saved.microphoneId : null,
-      });
-      setPhase('ready');
-    })().catch((e: Error) => setError(e.message));
-  }, []);
-
-  const camera = cameras.find((c) => c.id === settings.cameraId);
-  const quality = qualityById(settings.quality);
-  const microphone = microphones.find((m) => m.id === settings.microphoneId);
-
-  const options: StreamOptions = useMemo(
-    () => ({
-      cameraId: settings.cameraId,
-      microphoneId: settings.microphoneId,
-      width: quality.width,
-      height: quality.height,
-      fps: quality.fps,
-      bitrate: quality.bitrate,
-      port: PORT,
-    }),
-    [settings.cameraId, settings.microphoneId, quality],
-  );
-
-  // Start once ready, then push every change to the running stream without dropping the PC.
-  useEffect(() => {
-    if (phase !== 'ready' || paused) return;
-    const call = started.current ? LanCam.update(options) : LanCam.start(options);
-    started.current = true;
-    call.then(() => setError(null)).catch((e: Error) => setError(e.message));
-  }, [phase, paused, options]);
-
-  const change = (patch: Partial<Settings>) => {
-    setSettings((current) => {
-      const next = { ...current, ...patch };
-      // Fall back to a quality the new camera can actually record.
-      const nextCamera = cameras.find((c) => c.id === next.cameraId);
-      if (!cameraSupports(nextCamera, qualityById(next.quality))) next.quality = '1080p30';
-      saveSettings(next);
-      return next;
-    });
-  };
-
-  const togglePause = () => {
-    if (paused) {
-      started.current = false;
-      setPaused(false);
-    } else {
-      setPaused(true);
-      LanCam.stop().catch(() => {});
-    }
-  };
-
-  const toggleDim = (value: boolean) => {
-    setDimmed(value);
-    LanCam.setDimmed(value);
-  };
-
-  if (phase === 'denied') {
+  if (phase !== 'ready') {
+    const denied = phase === 'denied';
     return (
-      <View style={[styles.screen, styles.center, { padding: space.xxl }]}>
-        <Ionicons name="videocam-off-outline" size={44} color={color.textSecondary} />
-        <Text style={[type.title, styles.centerText]}>Activa la cámara y el micrófono</Text>
-        <Text style={[type.callout, styles.centerText]}>LanCam los necesita para transmitir al PC.</Text>
-        <PrimaryButton icon="settings-outline" label="Abrir Ajustes" onPress={() => Linking.openSettings()} />
-      </View>
-    );
-  }
-
-  if (phase === 'loading') {
-    return (
-      <View style={[styles.screen, styles.center, { padding: space.xxl }]}>
-        {error ? (
-          <Notice icon="alert-circle" tone={color.live} text={`No pude abrir la cámara: ${error}`} />
+      <View style={[styles.screen, styles.center]}>
+        <Image source={require('../assets/splash-icon.png')} style={styles.mark} />
+        {denied || error ? (
+          <>
+            <Text style={[type.title, styles.centered]}>
+              {denied ? 'Activa la cámara y el micrófono' : 'No pudimos iniciar LanCam'}
+            </Text>
+            <Text style={[type.callout, styles.centered]}>
+              {denied ? 'LanCam necesita ambos permisos para transmitir al PC.' : error}
+            </Text>
+            {denied ? (
+              <PrimaryButton icon="settings-outline" label="Abrir Ajustes" onPress={() => Linking.openSettings()} />
+            ) : (
+              <PrimaryButton icon="refresh" label="Reintentar" onPress={retry} />
+            )}
+          </>
         ) : (
-          <ActivityIndicator color={color.text} />
+          <ActivityIndicator color={color.accent} />
         )}
       </View>
     );
   }
 
-  const ip = status?.ip ?? LanCam.getLocalAddress();
-  const address = ip ? `${ip}:${status?.port ?? PORT}` : null;
-  const live: LiveState = paused ? 'paused' : status?.state === 'streaming' ? 'live' : ip ? 'waiting' : 'offline';
-  const throttled = live === 'live' && !!status && status.targetKbps < quality.bitrate / 1000;
-  const metrics = live === 'live' && status ? `${status.fps} fps · ${formatMbps(status.kbps)}` : null;
-  const hot = status?.thermal === 'serious' || status?.thermal === 'critical';
-
-  const notices = (
-    <>
-      {error ? <Notice glass icon="alert-circle" tone={color.live} text={error} /> : null}
-      {hot ? (
-        <Notice
-          glass
-          icon="thermometer-outline"
-          tone={color.warn}
-          text="El iPhone está caliente. Baja a 1080p · 30 o quítale la funda."
-        />
-      ) : null}
-      {throttled ? (
-        <Notice glass icon="speedometer-outline" tone={color.warn} text="Wi-Fi lento: bajé la calidad para no atrasarme." />
-      ) : null}
-    </>
-  );
-
+  const camera = cameras.find((c) => c.id === settings.cameraId);
+  const mic = microphones.find((m) => m.id === settings.microphoneId);
   const lenses = lensOptions(cameras, settings.cameraId);
-  const lensBar = <LensBar options={lenses} value={settings.cameraId} onChange={(cameraId) => change({ cameraId })} />;
-  const qualityPill = (
-    <SettingPill
-      glass
-      icon="film-outline"
-      label="Calidad"
-      value={quality.label}
-      onPress={() => setSheet('quality')}
-    />
-  );
-  const micPill = (
-    <SettingPill
-      glass
-      icon={microphone ? micIcon(microphone) : 'mic-outline'}
-      label="Micrófono"
-      value={microphone?.name ?? 'Automático'}
-      onPress={() => setSheet('mic')}
-    />
-  );
-  const viewfinder = (
-    <View style={styles.viewfinder}>
-      {paused ? (
-        <View style={[StyleSheet.absoluteFill, styles.center]}>
-          <Ionicons name="pause" size={30} color={color.textTertiary} />
-        </View>
+  const front = lenses.find((l) => l.kind === 'front')?.camera;
+  const rear = lenses.filter((l) => l.kind !== 'front');
+  const selfie = camera?.position === 'front';
+  const opposite = selfie
+    ? (rear.find((l) => l.camera.id === lastRear.current)?.camera ?? defaultCamera(rear.map((l) => l.camera)))
+    : front;
+  function flip() {
+    if (!selfie) lastRear.current = settings.cameraId;
+    if (opposite) change({ cameraId: opposite.id });
+  }
+
+  const rail = size.shutter + space.xl;
+  const available = width - insets.left - insets.right - rail;
+  const frame = Math.min(available, ((height - insets.top - insets.bottom) * 16) / 9);
+  const compact = landscape ? frame < 580 : height < 690;
+  const controls = locked ? (
+    landscape ? (
+      <View style={{ width: rail }} />
+    ) : null
+  ) : (
+    <View style={[styles.actions, landscape ? styles.rail : styles.row, landscape && { width: rail }]}>
+      <RoundButton icon="moon-outline" label="Atenuar pantalla" onPress={() => setDimmed(true)} />
+      <ShutterButton paused={paused} onPress={togglePause} />
+      {opposite ? (
+        <RoundButton
+          icon="camera-reverse-outline"
+          label={selfie ? 'Cámara trasera' : 'Cámara frontal'}
+          onPress={flip}
+        />
       ) : (
-        <CameraPreview style={StyleSheet.absoluteFill} />
+        <View style={styles.spacer} />
       )}
     </View>
   );
 
   return (
-    <View style={styles.screen}>
-      {layout.landscape ? (
-        <Landscape
-          viewfinder={viewfinder}
-          live={live}
-          title={connectionTitle(live, status)}
-          detail={live === 'live' ? metrics : address}
-          notices={notices}
-          lensBar={lensBar}
-          qualityPill={qualityPill}
-          micPill={micPill}
-          paused={paused}
-          onShutter={togglePause}
-          onDim={() => toggleDim(true)}
-          onHelp={() => setSheet('help')}
-        />
-      ) : (
-        <Portrait
-          viewfinder={viewfinder}
-          live={live}
-          metrics={metrics}
-          title={connectionTitle(live, status)}
-          detail={connectionDetail(live)}
-          address={live === 'waiting' ? address : null}
-          notices={notices}
-          lensBar={lensBar}
-          qualityPill={qualityPill}
-          micPill={micPill}
-          paused={paused}
-          onShutter={togglePause}
-          onDim={() => toggleDim(true)}
-          onHelp={() => setSheet('help')}
-        />
-      )}
-
-      <Sheet visible={sheet === 'quality'} title="Calidad" onClose={() => setSheet(null)}>
-        {QUALITIES.map((q) => {
-          const supported = cameraSupports(camera, q);
-          return (
-            <OptionRow
-              key={q.id}
-              icon={q.fps > 30 ? 'flash-outline' : 'film-outline'}
-              title={`${q.label} fps`}
-              detail={supported ? q.detail : 'Esta cámara no la soporta.'}
-              selected={q.id === settings.quality}
-              disabled={!supported}
-              onPress={() => {
-                change({ quality: q.id });
-                setSheet(null);
-              }}
-            />
-          );
-        })}
-      </Sheet>
-
-      <Sheet visible={sheet === 'mic'} title="Micrófono" onClose={() => setSheet(null)}>
-        <OptionRow
-          icon="sparkles-outline"
-          title="Automático"
-          detail="Usa el micrófono que conectes: AirPods, inalámbricos o de cable."
-          selected={!settings.microphoneId}
-          onPress={() => {
-            change({ microphoneId: null });
-            setSheet(null);
-          }}
-        />
-        {microphones.map((m) => (
-          <OptionRow
-            key={m.id}
-            icon={micIcon(m)}
-            title={m.name}
-            detail={micDetail(m)}
-            selected={m.id === settings.microphoneId}
-            onPress={() => {
-              change({ microphoneId: m.id });
-              setSheet(null);
-            }}
-          />
-        ))}
-      </Sheet>
-
-      <Sheet visible={sheet === 'help'} title="Conectar con el PC" onClose={() => setSheet(null)}>
-        <View style={styles.steps}>
-          <Step n={1} text="El iPhone y el PC en el mismo Wi-Fi." />
-          <Step n={2} text="En OBS, agrega la fuente iPhone (LanCam). Encuentra este iPhone sola." />
-          <Step n={3} text="Para Zoom, Meet o Teams, pulsa Iniciar cámara virtual en OBS." />
-        </View>
-        {address ? (
-          <View style={styles.addressRow}>
-            <Text style={type.footnote}>Si OBS no lo encuentra, escribe esta IP</Text>
-            <Text style={type.mono} selectable>
-              {address}
-            </Text>
+    <View
+      style={[
+        styles.screen,
+        landscape && {
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+          paddingLeft: insets.left,
+          paddingRight: insets.right,
+          paddingBottom: insets.bottom,
+          paddingTop: insets.top,
+        },
+      ]}
+    >
+      <View style={[styles.stage, landscape ? { width: frame, aspectRatio: 16 / 9 } : styles.fill]}>
+        {!paused && !dimmed && <CameraPreview style={StyleSheet.absoluteFill} />}
+        {grid && !paused && !dimmed && <Grid />}
+        {paused && (
+          <View style={[StyleSheet.absoluteFill, styles.center]}>
+            <Ionicons name="videocam-off-outline" color={color.textSecondary} size={34} />
+            <Text style={type.callout}>Video y audio en pausa</Text>
           </View>
-        ) : null}
-      </Sheet>
+        )}
 
-      {dimmed ? (
-        <Pressable style={styles.dim} onPress={() => toggleDim(false)} accessibilityLabel="Encender la pantalla">
-          <Text style={[type.footnote, { color: color.textTertiary }]}>Toca para encender la pantalla</Text>
-        </Pressable>
-      ) : null}
-    </View>
-  );
-}
-
-type LayoutProps = {
-  viewfinder: ReactNode;
-  live: LiveState;
-  title: string;
-  notices: ReactNode;
-  lensBar: ReactNode;
-  qualityPill: ReactNode;
-  micPill: ReactNode;
-  paused: boolean;
-  onShutter: () => void;
-  onDim: () => void;
-  onHelp: () => void;
-};
-
-/** Portrait, like the iOS camera: the image fills the screen and the interface floats over it. */
-function Portrait(props: LayoutProps & { metrics: string | null; detail: string | null; address: string | null }) {
-  const { insets } = useLayout();
-  return (
-    <View style={styles.flex}>
-      <View style={StyleSheet.absoluteFill}>{props.viewfinder}</View>
-
-      <View style={[styles.portraitTop, { paddingTop: insets.top + space.sm }]} pointerEvents="box-none">
-        <View style={styles.portraitTopRow} pointerEvents="none">
-          <StatusPill state={props.live} />
-          {props.metrics ? <GlassTag>{props.metrics}</GlassTag> : null}
+        <LinearGradient
+          colors={[color.fade, color.clear]}
+          pointerEvents="none"
+          style={[styles.topFade, { height: 170 + insets.top }]}
+        />
+        <View style={[styles.top, { paddingTop: landscape ? space.md : insets.top + space.lg }]}>
+          <Connection paused={paused} bitrate={quality.bitrate} error={error} locked={locked} retry={retry} />
+          {!locked && (
+            <RoundButton small icon="grid-outline" label="Cuadrícula" selected={grid} onPress={() => setGrid(!grid)} />
+          )}
+          {(locked || (!paused && !error)) && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={locked ? 'Desbloquear controles' : 'Bloquear controles'}
+              accessibilityHint={locked ? 'Mantén pulsado para desbloquear' : undefined}
+              onPress={locked ? undefined : () => setLocked(true)}
+              onLongPress={locked ? () => setLocked(false) : undefined}
+              onAccessibilityTap={() => setLocked(!locked)}
+              style={styles.lock}
+            >
+              <Ionicons
+                name={locked ? 'lock-closed' : 'lock-open-outline'}
+                size={21}
+                color={locked ? color.accent : color.text}
+              />
+            </Pressable>
+          )}
         </View>
+
+        {locked ? (
+          <Text style={[type.footnote, styles.lockHint, { bottom: insets.bottom + space.lg }]}>
+            Mantén pulsado el candado para desbloquear
+          </Text>
+        ) : (
+          <LinearGradient
+            colors={[color.clear, color.fade]}
+            style={[
+              styles.dock,
+              {
+                paddingBottom: landscape ? space.md : insets.bottom + space.lg,
+                gap: compact ? space.sm : space.lg,
+              },
+            ]}
+          >
+            <View style={[styles.tools, landscape && !compact && styles.wide]}>
+              {!selfie && (
+                <LensBar options={rear} value={settings.cameraId} onChange={(cameraId) => change({ cameraId })} />
+              )}
+              <View style={styles.settings}>
+                <SettingButton
+                  icon="videocam-outline"
+                  label="Calidad"
+                  value={quality.label}
+                  onPress={() => setPanel('quality')}
+                />
+                <View style={styles.separator} />
+                <SettingButton
+                  icon="mic-outline"
+                  label="Micrófono"
+                  value={mic?.name ?? 'Automático'}
+                  onPress={() => setPanel('mic')}
+                />
+              </View>
+            </View>
+            {!landscape && controls}
+          </LinearGradient>
+        )}
+      </View>
+      {landscape && controls}
+      {panel && (
+        <StreamOptions
+          panel={panel}
+          close={() => setPanel(null)}
+          camera={camera}
+          microphones={microphones}
+          settings={settings}
+          change={change}
+        />
+      )}
+      {dimmed && (
         <Pressable
-          onPress={props.onHelp}
-          disabled={!props.address}
-          accessibilityRole={props.address ? 'button' : undefined}
-          style={styles.glassCard}
+          style={[StyleSheet.absoluteFill, styles.dim]}
+          onPress={() => setDimmed(false)}
+          accessibilityRole="button"
+          accessibilityViewIsModal
+          accessibilityLabel="Restaurar brillo"
         >
-          <Text style={type.headline}>{props.title}</Text>
-          {props.detail ? <Text style={[type.footnote, { color: color.textSecondary }]}>{props.detail}</Text> : null}
-          {props.address ? (
-            <Text style={[type.metric, { color: color.textSecondary }]} selectable>
-              {props.address}
-            </Text>
-          ) : null}
+          <Text style={type.footnote}>Toca para volver al visor</Text>
         </Pressable>
-        {props.notices}
-      </View>
-
-      <View style={[styles.portraitDock, { paddingBottom: insets.bottom + space.md }]} pointerEvents="box-none">
-        {props.lensBar}
-        <View style={styles.pills}>
-          {props.qualityPill}
-          {props.micPill}
-        </View>
-        <View style={styles.shutterRow}>
-          <RoundButton glass showLabel={false} icon="moon-outline" label="Atenuar" onPress={props.onDim} />
-          <ShutterButton active={!props.paused} onPress={props.onShutter} />
-          <RoundButton glass showLabel={false} icon="help-circle-outline" label="Conectar" onPress={props.onHelp} />
-        </View>
-      </View>
+      )}
     </View>
   );
 }
 
-const RAIL_WIDTH = 104;
-
-/**
- * Landscape, like the iOS camera: the 16:9 viewfinder as large as the screen allows, status and
- * settings floating over it, and the shutter rail in the black band on the side.
- */
-function Landscape(props: LayoutProps & { detail: string | null }) {
-  const { insets, width, height } = useLayout();
-  const rightInset = Math.max(insets.right, space.sm);
-  const leftInset = Math.max(insets.left, space.md);
-  const available = width - leftInset - rightInset - RAIL_WIDTH;
-  const frameWidth = Math.min(available, ((height - insets.top - insets.bottom) * 16) / 9);
-  const edge = space.md;
+function Grid() {
   return (
-    <View style={[styles.flex, styles.landscapeRow, { paddingLeft: leftInset, paddingRight: rightInset }]}>
-      <View style={styles.landscapeStage}>
-        <View style={[styles.frameLandscape, { width: frameWidth }]}>
-          {props.viewfinder}
-
-          <View style={[styles.cornerTopLeft, { top: edge, left: edge }]}>
-            <StatusPill state={props.live} />
-            <View style={styles.glassCard}>
-              <Text style={type.headline} numberOfLines={1}>
-                {props.title}
-              </Text>
-              {props.detail ? (
-                <Text style={[type.metric, { color: color.textSecondary }]} numberOfLines={1} selectable>
-                  {props.detail}
-                </Text>
-              ) : null}
-            </View>
-            {props.notices}
-          </View>
-
-          <View style={[styles.bottomBar, { left: edge, right: edge, bottom: edge }]}>
-            <View style={styles.pillsLandscape}>
-              {props.qualityPill}
-              {props.micPill}
-            </View>
-            {props.lensBar}
-          </View>
-        </View>
-      </View>
-
-      <View style={[styles.rail, { width: RAIL_WIDTH }]}>
-        <RoundButton showLabel={false} icon="help-circle-outline" label="Conectar" onPress={props.onHelp} />
-        <ShutterButton active={!props.paused} onPress={props.onShutter} />
-        <RoundButton showLabel={false} icon="moon-outline" label="Atenuar" onPress={props.onDim} />
-      </View>
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <View style={[styles.grid, { left: '33.333%', right: '33.333%', borderLeftWidth: 1, borderRightWidth: 1 }]} />
+      <View style={[styles.grid, { top: '33.333%', bottom: '33.333%', borderTopWidth: 1, borderBottomWidth: 1 }]} />
     </View>
   );
-}
-
-function Step({ n, text }: { n: number; text: string }) {
-  return (
-    <View style={styles.step}>
-      <View style={styles.stepNumber}>
-        <Text style={type.label}>{n}</Text>
-      </View>
-      <Text style={[type.body, styles.flex]}>{text}</Text>
-    </View>
-  );
-}
-
-function connectionTitle(live: LiveState, status: StreamStatus | null): string {
-  switch (live) {
-    case 'live':
-      return status?.client ? `Transmitiendo a ${status.client}` : 'Transmitiendo';
-    case 'waiting':
-      return 'Esperando al PC';
-    case 'paused':
-      return 'El PC no recibe nada';
-    default:
-      return 'Conecta el Wi-Fi del PC';
-  }
-}
-
-function connectionDetail(live: LiveState): string | null {
-  switch (live) {
-    case 'live':
-      return null;
-    case 'waiting':
-      return 'Abre OBS y agrega la fuente iPhone (LanCam). Encuentra este iPhone sola.';
-    case 'paused':
-      return 'Imagen y sonido detenidos. Toca el botón rojo para seguir.';
-    default:
-      return null;
-  }
-}
-
-function micIcon(m: Microphone): IconName {
-  switch (m.kind) {
-    case 'bluetooth':
-      return 'bluetooth';
-    case 'wired':
-      return 'headset-outline';
-    case 'usb':
-      return 'radio-outline';
-    default:
-      return 'mic-outline';
-  }
-}
-
-function micDetail(m: Microphone): string {
-  switch (m.kind) {
-    case 'builtIn':
-      return 'Micrófono del iPhone';
-    case 'bluetooth':
-      return 'Bluetooth';
-    case 'wired':
-      return 'De cable';
-    case 'usb':
-      return 'USB o inalámbrico con receptor';
-    default:
-      return 'Externo';
-  }
-}
-
-function formatMbps(kbps: number): string {
-  return `${(kbps / 1000).toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Mbps`;
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg },
-  flex: { flex: 1 },
-  center: { alignItems: 'center', justifyContent: 'center', gap: space.md },
-  centerText: { textAlign: 'center' },
-  viewfinder: { flex: 1, backgroundColor: '#0A0A0B', overflow: 'hidden' },
-
-  // Portrait
-  portraitTop: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: space.md, gap: space.sm },
-  portraitTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  portraitDock: { position: 'absolute', left: 0, right: 0, bottom: 0, gap: space.md, paddingHorizontal: space.lg },
-  pills: { flexDirection: 'row', justifyContent: 'center', gap: space.sm, flexWrap: 'wrap' },
-  shutterRow: {
-    flexDirection: 'row',
+  stage: { overflow: 'hidden', backgroundColor: color.bg },
+  fill: { flex: 1 },
+  mark: { width: 64, height: 64 },
+  grid: { ...StyleSheet.absoluteFill, borderColor: color.grid },
+  center: { alignItems: 'center', justifyContent: 'center', gap: space.lg, padding: space.xxl },
+  centered: { textAlign: 'center' },
+  topFade: { position: 'absolute', top: 0, left: 0, right: 0 },
+  top: { flexDirection: 'row', gap: space.sm, paddingHorizontal: space.lg, alignItems: 'flex-start' },
+  dock: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
     alignItems: 'center',
-    justifyContent: 'space-between',
-    width: '100%',
-    maxWidth: 360,
-    alignSelf: 'center',
+    paddingTop: space.xxxl,
     paddingHorizontal: space.lg,
-    marginTop: space.xs,
   },
-
-  // Landscape
-  landscapeRow: { flexDirection: 'row' },
-  landscapeStage: { flex: 1, justifyContent: 'center', alignItems: 'flex-end' },
-  frameLandscape: { aspectRatio: 16 / 9, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: '#0A0A0B' },
-  cornerTopLeft: { position: 'absolute', gap: space.sm, maxWidth: 340 },
-  glassCard: {
-    alignSelf: 'flex-start',
-    maxWidth: 340,
-    paddingVertical: space.sm,
-    paddingHorizontal: space.md,
-    borderRadius: radius.md,
-    backgroundColor: color.glass,
-    borderWidth: StyleSheet.hairlineWidth,
+  tools: { gap: space.md, width: '100%', alignItems: 'center' },
+  wide: { flexDirection: 'row-reverse', justifyContent: 'space-between' },
+  settings: {
+    flexDirection: 'row',
+    width: '100%',
+    maxWidth: 338,
+    flexShrink: 1,
+    alignItems: 'center',
+    borderRadius: radius.lg,
+    borderWidth: 1,
     borderColor: color.glassLine,
-    gap: space.xxs,
+    backgroundColor: color.glass,
   },
-  rail: { justifyContent: 'center', alignItems: 'center', gap: space.xxl },
-  bottomBar: { position: 'absolute', flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space.md },
-  pillsLandscape: { gap: space.sm, alignItems: 'flex-start' },
-
-  // Help sheet
-  steps: { gap: space.md, paddingVertical: space.sm },
-  step: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  stepNumber: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+  separator: { height: space.xl, width: 1, backgroundColor: color.glassLine },
+  actions: { alignItems: 'center', justifyContent: 'space-between' },
+  row: { flexDirection: 'row', width: '100%', maxWidth: 304, paddingHorizontal: space.md },
+  rail: { height: '100%', maxHeight: 320, paddingVertical: space.lg },
+  spacer: { width: size.controlLarge, height: size.controlLarge },
+  lock: {
+    width: size.control,
+    height: size.control,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: color.control,
+    backgroundColor: color.glass,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: color.glassLine,
   },
-  addressRow: {
-    gap: space.xs,
-    marginTop: space.sm,
+  lockHint: {
+    position: 'absolute',
+    alignSelf: 'center',
+    color: color.text,
+    backgroundColor: color.glass,
     padding: space.md,
     borderRadius: radius.md,
-    backgroundColor: color.control,
+    textAlign: 'center',
   },
-
-  dim: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: '#000',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    paddingBottom: space.xxxl * 2,
-  },
+  dim: { backgroundColor: color.bg, alignItems: 'center', justifyContent: 'center' },
 });

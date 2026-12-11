@@ -18,6 +18,8 @@ OUT = ROOT / "docs"
 BASE = "https://nikoxx99.github.io/lancam/"
 REPO = "https://github.com/Nikoxx99/lancam"
 
+INSTALLER = f"{REPO}/releases/latest/download/lancam-obs-windows-x64.exe"
+
 GITHUB_ICON = (
     '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 '
     "2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13"
@@ -87,8 +89,8 @@ COPY = {
         "steps": [
             (
                 "Prepare the PC",
-                "Install OBS Studio and the LanCam plugin, no admin rights needed. Add VB-CABLE to use the iPhone mic in other apps.",
-                "winget install OBSProject.OBSStudio\nirm https://raw.githubusercontent.com/Nikoxx99/lancam/main/obs-plugin/scripts/get.ps1 | iex",
+                "Close OBS Studio 32 or later, open the installer and confirm. Open OBS again to add your iPhone.",
+                None,
             ),
             (
                 "Install the iPhone app",
@@ -212,8 +214,8 @@ COPY = {
         "steps": [
             (
                 "Prepara el PC",
-                "Instala OBS Studio y el plugin de LanCam, sin permisos de administrador. Suma VB-CABLE para usar el micrófono del iPhone en otras apps.",
-                "winget install OBSProject.OBSStudio\nirm https://raw.githubusercontent.com/Nikoxx99/lancam/main/obs-plugin/scripts/get.ps1 | iex",
+                "Cierra OBS Studio 32 o posterior, abre el instalador y confirma. Vuelve a abrir OBS para agregar el iPhone.",
+                None,
             ),
             (
                 "Instala la app del iPhone",
@@ -341,8 +343,12 @@ def page(c: dict) -> str:
     chips = lambda items: "".join(f'<span class="chip">{esc(x)}</span>' for x in items)  # noqa: E731
     stats = "".join(f"<div class=\"stat\"><strong>{esc(a)}</strong><span>{esc(b)}</span></div>" for a, b in c["stats"])
     nodes = "".join(f'<div class="node"><b>{i + 1}</b>{esc(n)}</div>' for i, n in enumerate(c["nodes"]))
+    download = "Descargar para Windows x64" if c["lang"] == "es" else "Download for Windows x64"
+    installer = f'<a class="btn btn-primary" href="{INSTALLER}">{download}</a>'
     steps = "".join(
-        f'<div class="step"><h3>{esc(t)}</h3><p>{esc(d)}</p><pre><code>{esc(code)}</code></pre></div>'
+        f'<div class="step"><h3>{esc(t)}</h3><p>{esc(d)}</p>'
+        + (f"<pre><code>{esc(code)}</code></pre>" if code else installer)
+        + "</div>"
         for t, d, code in c["steps"]
     )
     faq = "".join(f"<details><summary>{esc(q)}</summary><p>{esc(a)}</p></details>" for q, a in c["faq"])

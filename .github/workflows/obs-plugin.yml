@@ -1,8 +1,6 @@
 name: OBS plugin
 
-# Builds the LanCam source plugin for OBS Studio on Windows. Every run uploads the zip as an
-# artifact; pushing a tag obs-vX.Y.Z publishes it as a GitHub release (scripts/get.ps1 installs
-# the newest obs-v* release).
+# Every build tests and uploads the installer and ZIP. Tags obs-vX.Y.Z publish both.
 
 on:
   workflow_dispatch:
@@ -11,10 +9,12 @@ on:
     tags: ["obs-v*"]
     paths:
       - "obs-plugin/**"
+      - "brand/png/lancam.ico"
       - ".github/workflows/obs-plugin.yml"
   pull_request:
     paths:
       - "obs-plugin/**"
+      - "brand/png/lancam.ico"
       - ".github/workflows/obs-plugin.yml"
 
 permissions:
@@ -39,6 +39,10 @@ jobs:
         shell: pwsh
         run: ./obs-plugin/scripts/build.ps1 -Package
 
+      - name: Test installation, rollback and update in isolation
+        shell: powershell
+        run: ./obs-plugin/scripts/test-installer.ps1
+
       - name: Check the DLL only links OBS, FFmpeg and Windows
         shell: pwsh
         run: |
@@ -51,6 +55,14 @@ jobs:
         with:
           name: lancam-obs-windows-x64
           path: obs-plugin/lancam-obs-windows-x64.zip
+          if-no-files-found: error
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lancam-obs-installer-windows-x64
+          path: obs-plugin/build/lancam-obs-windows-x64.exe
+          if-no-files-found: error
           retention-days: 14
 
       - name: Publish release
@@ -59,13 +71,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          $exe = "obs-plugin/build/lancam-obs-windows-x64.exe"
+          $zip = "obs-plugin/lancam-obs-windows-x64.zip"
           $notes = @"
           Plugin de LanCam para OBS Studio 32 o más nuevo, Windows de 64 bits.
 
-          Instalación (cierra OBS antes):
+          1. Cierra OBS.
+          2. Descarga [LanCam para Windows](https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:GITHUB_REF_NAME/lancam-obs-windows-x64.exe) y haz doble clic para instalarlo o actualizarlo.
+          3. Abre OBS y elige **Fuentes > + > iPhone (LanCam)**.
+
+          También puedes descomprimir el ZIP y ejecutar ``install.ps1`` o usar PowerShell para instalar la versión más reciente.
 
               irm https://raw.githubusercontent.com/Nikoxx99/lancam/main/obs-plugin/scripts/get.ps1 | iex
 
-          O descomprime el zip y ejecuta ``install.ps1``. Luego, en OBS: Fuentes > + > iPhone (LanCam).
+          SHA-256
+
+              $((Get-FileHash $exe).Hash)  lancam-obs-windows-x64.exe
+              $((Get-FileHash $zip).Hash)  lancam-obs-windows-x64.zip
           "@
-          gh release create "${{ github.ref_name }}" obs-plugin/lancam-obs-windows-x64.zip --title "LanCam para OBS ${{ github.ref_name }}" --notes $notes
+          gh release create $env:GITHUB_REF_NAME $exe $zip --title "LanCam para OBS $env:GITHUB_REF_NAME" --notes $notes
