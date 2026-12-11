@@ -20,11 +20,23 @@ function Assert-PluginPayload {
     }
 }
 
+function Get-LocaleSignature($name) {
+    $path = Join-Path $target "data\locale\$name.ini"
+    foreach ($line in Get-Content -LiteralPath $path -Encoding UTF8) {
+        if ($line -notmatch '^([^=]+)="(.+)"$') { throw "Invalid translation in $name.ini at $line" }
+        # The C code passes the same printf arguments in both languages.
+        $format = [regex]::Matches($Matches[2], '%[a-zA-Z%]') | ForEach-Object { $_.Value }
+        "$($Matches[1])=$($format -join ',')"
+    }
+}
+
 try {
     Expand-Archive -LiteralPath (Join-Path $root "lancam-obs-windows-x64.zip") -DestinationPath (Join-Path $sandbox "zip")
     if (-not (Test-Path -LiteralPath (Join-Path $sandbox "zip\install.ps1"))) { throw "Missing install.ps1" }
     $installer::Install($sandbox)
     Assert-PluginPayload
+    $diff = Compare-Object (Get-LocaleSignature "en-US") (Get-LocaleSignature "es-ES") -CaseSensitive
+    if ($diff) { throw "OBS translation keys or format specifiers differ: $($diff.InputObject)" }
 
     Set-Content -LiteralPath $dll -Value "old DLL"
     Set-Content -LiteralPath $locale -Value "old locale"

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Globalization;
 using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -13,22 +12,80 @@ using System.Threading;
 public static class Installer
 {
     static readonly Assembly Package = typeof(Installer).Assembly;
-    static readonly bool Spanish = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "es";
+    static bool Spanish;
     const string Folder = @"obs-studio\plugins\lancam";
-    const int Ok = 1, Cancel = 8, YesNo = 6, Retry = 16, IdYes = 6, IdRetry = 4;
+    const int IdCancel = 2, IdAction = 100, IdLanguage = 101;
+    sealed class InstallerBusyException : IOException { }
+
+    // Windows localizes the standard TaskDialog buttons independently of our text.
+    // Use explicit labels for the entire dialog, including Retry and Cancel.
+    [StructLayout(LayoutKind.Sequential, Pack = 1, CharSet = CharSet.Unicode)]
+    struct Button
+    {
+        public int Id;
+        public string Label;
+    }
+
+    [StructLayout(LayoutKind.Sequential, Pack = 1, CharSet = CharSet.Unicode)]
+    struct DialogConfig
+    {
+        public int Size;
+        public IntPtr Owner, Instance;
+        public int Flags, CommonButtons;
+        public string Title;
+        public IntPtr Icon;
+        public string Heading, Message;
+        public int ButtonCount;
+        public IntPtr Buttons;
+        public int DefaultButton, RadioCount;
+        public IntPtr RadioButtons;
+        public int DefaultRadio;
+        public IntPtr Verification, Expanded, ExpandLabel, CollapseLabel;
+        public IntPtr FooterIcon, Footer, Callback, CallbackData;
+        public int Width;
+    }
 
     [DllImport("comctl32.dll", CharSet = CharSet.Unicode, ExactSpelling = true, PreserveSig = false)]
-    static extern void TaskDialog(IntPtr owner, IntPtr instance, string title, string heading,
-        string message, int buttons, IntPtr icon, out int result);
+    static extern void TaskDialogIndirect(ref DialogConfig config, out int result,
+        IntPtr radio, IntPtr verification);
 
-    static int Dialog(string heading, string message, int buttons = Ok)
+    static int Dialog(string heading, string message, string action = null, bool language = false)
     {
-        int result;
-        // The .NET Framework compiler assigns resource ID 32512 to /win32icon.
-        TaskDialog(IntPtr.Zero, Marshal.GetHINSTANCE(Package.ManifestModule),
-            Spanish ? "LanCam para OBS" : "LanCam for OBS",
-            heading, message, buttons, new IntPtr(32512), out result);
-        return result;
+        var buttons = new List<Button>();
+        if (language)
+            buttons.Add(new Button { Id = IdLanguage, Label = Spanish ? "English" : "Español" });
+        if (action != null)
+            buttons.Add(new Button { Id = IdAction, Label = action });
+        buttons.Add(new Button { Id = IdCancel, Label = action == null
+            ? (Spanish ? "Cerrar" : "Close") : (Spanish ? "Cancelar" : "Cancel") });
+
+        int stride = Marshal.SizeOf(typeof(Button));
+        var config = new DialogConfig {
+            Size = Marshal.SizeOf(typeof(DialogConfig)),
+            Instance = Marshal.GetHINSTANCE(Package.ManifestModule),
+            Title = Spanish ? "LanCam para OBS" : "LanCam for OBS",
+            Icon = new IntPtr(32512), // .NET Framework csc /win32icon resource ID
+            Heading = heading, Message = message,
+            DefaultButton = action == null ? IdCancel : IdAction,
+            Buttons = Marshal.AllocHGlobal(stride * buttons.Count)
+        };
+        try
+        {
+            foreach (Button button in buttons)
+            {
+                Marshal.StructureToPtr(button, config.Buttons + stride * config.ButtonCount, false);
+                config.ButtonCount++;
+            }
+            int result;
+            TaskDialogIndirect(ref config, out result, IntPtr.Zero, IntPtr.Zero);
+            return result;
+        }
+        finally
+        {
+            for (int i = 0; i < config.ButtonCount; i++)
+                Marshal.DestroyStructure(config.Buttons + stride * i, typeof(Button));
+            Marshal.FreeHGlobal(config.Buttons);
+        }
     }
 
     [STAThread]
@@ -38,32 +95,49 @@ public static class Installer
         var target = Path.Combine(root, Folder);
         var version = Package.GetName().Version.ToString(3);
         bool update = File.Exists(Path.Combine(target, "lancam.dll"));
-        string prompt = Spanish
-            ? (update ? "¿Actualizar LanCam a la versión {0}?" : "¿Instalar LanCam {0} para OBS?")
-            : (update ? "Update LanCam to version {0}?" : "Install LanCam {0} for OBS?");
-        if (Dialog(String.Format(prompt, version), Spanish
-            ? "Usa tu iPhone como cámara y micrófono en OBS Studio 32 o posterior."
-            : "Use your iPhone as a camera and microphone in OBS Studio 32 or later.",
-            YesNo) != IdYes) return 2;
+        while (true)
+        {
+            string action = Spanish ? (update ? "Actualizar" : "Instalar") : (update ? "Update" : "Install");
+            int choice = Dialog(action + " LanCam " + version, Spanish
+                ? "Usa tu iPhone como cámara y micrófono en OBS Studio 32 o posterior."
+                : "Use your iPhone as a camera and microphone in OBS Studio 32 or later.",
+                action, true);
+            if (choice == IdAction) break;
+            if (choice != IdLanguage) return 2;
+            Spanish = !Spanish;
+        }
 
         while (Process.GetProcessesByName("obs64").Length != 0)
         {
             if (Dialog(Spanish ? "Cierra OBS para continuar" : "Close OBS to continue",
                 Spanish ? "Cuando termines la transmisión, cierra OBS y pulsa Reintentar."
                         : "When your stream ends, close OBS and select Retry.",
-                Retry | Cancel) != IdRetry) return 2;
+                Spanish ? "Reintentar" : "Retry") != IdAction) return 2;
         }
 
         try
         {
             Install(root);
         }
+        catch (InstallerBusyException)
+        {
+            Dialog(Spanish ? "Ya hay otra instalación en curso" : "Another installation is in progress",
+                Spanish ? "Espera a que termine y vuelve a abrir el instalador."
+                        : "Wait for it to finish, then reopen the installer.");
+            return 1;
+        }
         catch (Exception e)
         {
+            // Windows exception messages follow the OS language, not the selected language.
+            int code = e.HResult & 0xffff;
+            bool locked = code == 32 || code == 33; // sharing or lock violation
             Dialog(Spanish ? "No se pudo instalar LanCam" : "LanCam could not be installed",
-                (Spanish ? "Cierra OBS y revisa los permisos de la carpeta antes de volver a intentarlo."
-                         : "Close OBS and check the folder permissions before trying again.")
-                + "\n\n" + e.Message);
+                (locked
+                    ? (Spanish ? "Otro programa está usando el plugin. Ciérralo y vuelve a intentarlo."
+                               : "Another program is using the plugin. Close it and try again.")
+                    : (Spanish ? "Revisa los permisos de esta carpeta y vuelve a intentarlo."
+                               : "Check the permissions on this folder and try again.") + "\n" + target)
+                + "\n\nError 0x" + e.HResult.ToString("X8"));
             return 1;
         }
         Dialog(Spanish ? "LanCam está listo" : "LanCam is ready",
@@ -78,8 +152,7 @@ public static class Installer
         if (!Path.IsPathRooted(root)) throw new IOException("ProgramData");
         using (var mutex = new Mutex(false, @"Local\LanCam.OBS.Installer"))
         {
-            if (!mutex.WaitOne(0)) throw new IOException(Spanish
-                ? "Ya hay otra instalación en curso." : "Another installation is in progress.");
+            if (!mutex.WaitOne(0)) throw new InstallerBusyException();
             try
             {
                 var target = EnsureFolder(root, Folder);
