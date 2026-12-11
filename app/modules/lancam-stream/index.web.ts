@@ -7,6 +7,9 @@ import { View, type ViewProps } from 'react-native';
 
 import type { Camera, Microphone, StreamOptions, StreamStatus } from './index';
 
+// `?offline` in the URL previews the no-Wi-Fi state.
+const MOCK_IP = globalThis.location?.search.includes('offline') ? undefined : '192.168.1.34';
+
 export type * from './index';
 
 type Listener = (payload: any) => void;
@@ -24,7 +27,7 @@ function status(): StreamStatus {
   return {
     state: current ? (connected ? 'streaming' : 'waiting') : 'stopped',
     client: connected ? '192.168.1.20' : undefined,
-    ip: '192.168.1.34',
+    ip: MOCK_IP,
     port: current?.port ?? 8547,
     fps: connected ? (current?.fps ?? 30) : 0,
     kbps: connected ? Math.round((current?.bitrate ?? 0) / 1000 * 0.92) : 0,
@@ -90,7 +93,7 @@ export const LanCam = {
   },
   setDimmed(_dimmed: boolean) {},
   getLocalAddress() {
-    return '192.168.1.34';
+    return MOCK_IP;
   },
 } as any;
 

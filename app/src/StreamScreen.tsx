@@ -149,9 +149,6 @@ export function StreamScreen() {
   const notices = (
     <>
       {error ? <Notice glass={layout.landscape} icon="alert-circle" tone={color.live} text={error} /> : null}
-      {live === 'offline' ? (
-        <Notice glass={layout.landscape} icon="wifi-outline" tone={color.warn} text="Conecta el iPhone al mismo Wi-Fi del PC." />
-      ) : null}
       {hot ? (
         <Notice
           glass={layout.landscape}
@@ -167,7 +164,6 @@ export function StreamScreen() {
   );
 
   const lenses = lensOptions(cameras, settings.cameraId);
-  const lensCaption = lenses.find((l) => l.camera.id === settings.cameraId)?.caption ?? camera?.name ?? '';
   const lensBar = <LensBar options={lenses} value={settings.cameraId} onChange={(cameraId) => change({ cameraId })} />;
   const qualityPill = (
     <SettingPill
@@ -208,7 +204,6 @@ export function StreamScreen() {
           title={connectionTitle(live, status)}
           detail={live === 'live' ? metrics : address}
           notices={notices}
-          lensCaption={lensCaption}
           lensBar={lensBar}
           qualityPill={qualityPill}
           micPill={micPill}
@@ -226,7 +221,6 @@ export function StreamScreen() {
           detail={connectionDetail(live)}
           address={live === 'waiting' ? address : null}
           notices={notices}
-          lensCaption={lensCaption}
           lensBar={lensBar}
           qualityPill={qualityPill}
           micPill={micPill}
@@ -313,7 +307,6 @@ type LayoutProps = {
   live: LiveState;
   title: string;
   notices: ReactNode;
-  lensCaption: string;
   lensBar: ReactNode;
   qualityPill: ReactNode;
   micPill: ReactNode;
@@ -324,7 +317,7 @@ type LayoutProps = {
 };
 
 /** Portrait: framed 16:9 viewfinder on top, connection in the middle, camera controls at thumb reach. */
-function Portrait(props: LayoutProps & { metrics: string | null; detail: string; address: string | null }) {
+function Portrait(props: LayoutProps & { metrics: string | null; detail: string | null; address: string | null }) {
   const { insets } = useLayout();
   return (
     <View style={[styles.flex, { paddingTop: insets.top }]}>
@@ -335,15 +328,11 @@ function Portrait(props: LayoutProps & { metrics: string | null; detail: string;
           <StatusPill state={props.live} />
           {props.metrics ? <GlassTag>{props.metrics}</GlassTag> : null}
         </View>
-        <View style={styles.overlayBottom} pointerEvents="none">
-          <Ionicons name="phone-landscape-outline" size={14} color={color.textSecondary} />
-          <Text style={[type.micro, { color: color.textSecondary }]}>El PC recibe 16:9</Text>
-        </View>
       </View>
 
       <View style={styles.info}>
         <Text style={[type.title, styles.centerText]}>{props.title}</Text>
-        <Text style={[type.callout, styles.centerText]}>{props.detail}</Text>
+        {props.detail ? <Text style={[type.callout, styles.centerText]}>{props.detail}</Text> : null}
         {props.address ? (
           <Pressable onPress={props.onHelp} style={styles.addressChip} accessibilityRole="button">
             <Ionicons name="wifi" size={14} color={color.textSecondary} />
@@ -357,9 +346,6 @@ function Portrait(props: LayoutProps & { metrics: string | null; detail: string;
       </ScrollView>
 
       <View style={[styles.dock, { paddingBottom: insets.bottom + space.md }]}>
-        <Text style={[type.footnote, styles.centerText]} numberOfLines={1}>
-          {props.lensCaption}
-        </Text>
         {props.lensBar}
         <View style={styles.pills}>
           {props.qualityPill}
@@ -414,12 +400,7 @@ function Landscape(props: LayoutProps & { detail: string | null }) {
               {props.qualityPill}
               {props.micPill}
             </View>
-            <View style={styles.lensLandscape}>
-              <Text style={[type.micro, styles.lensCaption]} numberOfLines={1}>
-                {props.lensCaption}
-              </Text>
-              {props.lensBar}
-            </View>
+            {props.lensBar}
           </View>
         </View>
       </View>
@@ -453,20 +434,20 @@ function connectionTitle(live: LiveState, status: StreamStatus | null): string {
     case 'paused':
       return 'El PC no recibe nada';
     default:
-      return 'Conecta el Wi-Fi';
+      return 'Conecta el Wi-Fi del PC';
   }
 }
 
-function connectionDetail(live: LiveState): string {
+function connectionDetail(live: LiveState): string | null {
   switch (live) {
     case 'live':
-      return 'Cambia de lente, calidad o micrófono sin cortar la transmisión.';
+      return null;
     case 'waiting':
       return 'Abre OBS y agrega la fuente iPhone (LanCam). Encuentra este iPhone sola.';
     case 'paused':
       return 'Imagen y sonido detenidos. Toca el botón rojo para seguir.';
     default:
-      return 'LanCam transmite por la red local, en la misma red del PC.';
+      return null;
   }
 }
 
@@ -534,14 +515,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
   },
-  overlayBottom: {
-    position: 'absolute',
-    bottom: space.md,
-    left: space.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.xs,
-  },
   info: {
     alignItems: 'center',
     paddingHorizontal: space.lg,
@@ -592,8 +565,6 @@ const styles = StyleSheet.create({
   rail: { justifyContent: 'center', alignItems: 'center', gap: space.xxl },
   bottomBar: { position: 'absolute', flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space.md },
   pillsLandscape: { gap: space.sm, alignItems: 'flex-start' },
-  lensLandscape: { alignItems: 'center', gap: space.xs },
-  lensCaption: { color: color.text, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 4 },
 
   // Help sheet
   steps: { gap: space.md, paddingVertical: space.sm },
