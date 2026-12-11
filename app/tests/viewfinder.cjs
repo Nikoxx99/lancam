@@ -22,19 +22,24 @@ async function run(page) {
   };
   const snap = async (n) => {
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-    await page.screenshot({ path: resolve(process.argv[3] ?? 'screenshots', n + '.png') });
-  };
-  page.setDefaultTimeout(5000);
-  const shot = async (n) => {
-    await page.evaluate(async () => {
-      await Promise.all(
-        document
-          .getAnimations()
-          .filter((a) => a.effect.getTiming().iterations !== Infinity)
-          .map((a) => a.finished.catch(() => {})),
-      );
-      await document.fonts.ready;
+    await page.screenshot({
+      path: resolve(process.argv[3] ?? 'screenshots', n + '.png'),
+      animations: 'disabled',
     });
+  };
+  page.setDefaultTimeout(15000);
+  const shot = async (n) => {
+    // React Native Web mounts the modal before its fade becomes visible in Chromium.
+    if (['stats-en', 'stats', 'quality', 'mic', 'help', 'help-en'].includes(n)) {
+      const close = await btn(/^(Close|Cerrar)$/).elementHandle();
+      await page.waitForFunction((button) => {
+        for (let el = button; el; el = el.parentElement) {
+          if (Number(getComputedStyle(el).opacity) < 1) return false;
+        }
+        return button.isConnected;
+      }, close);
+    }
+    await page.evaluate(() => document.fonts.ready);
     await snap(n);
   };
   const click = async (name) => btn(name).click();
