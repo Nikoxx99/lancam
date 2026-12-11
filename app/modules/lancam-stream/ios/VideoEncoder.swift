@@ -6,7 +6,7 @@ import VideoToolbox
 /// low-latency rate control, no B-frames, real-time priority, speed over quality.
 /// Emits Annex-B access units; keyframes carry SPS/PPS in-band so the PC can join at any keyframe.
 final class VideoEncoder {
-  typealias Output = (_ data: Data, _ keyframe: Bool, _ pts: CMTime) -> Void
+  typealias Output = (Data?, StreamServer.Capture) -> Void
 
   let width: Int32
   let height: Int32
@@ -14,7 +14,7 @@ final class VideoEncoder {
   private(set) var bitrate: Int
   private var session: VTCompressionSession?
   private let onOutput: Output
-  private static let startCode: [UInt8] = [0, 0, 0, 1]
+  private static let forceIDR = [kVTEncodeFrameOptionKey_ForceKeyFrame as String: true] as CFDictionary
 
   init(width: Int, height: Int, fps: Int, bitrate: Int, onOutput: @escaping Output) throws {
     self.width = Int32(width)
@@ -38,7 +38,7 @@ final class VideoEncoder {
       compressionSessionOut: &created
     )
     guard status == noErr, let created else {
-      throw LanCamError.encoder("No pude iniciar el codificador de video (\(status)).")
+      throw LanCamError.encoder("LC_ENCODER (\(status)).")
     }
     session = created
 
@@ -55,7 +55,11 @@ final class VideoEncoder {
     set(kVTCompressionPropertyKey_TransferFunction, kCVImageBufferTransferFunction_ITU_R_709_2)
     set(kVTCompressionPropertyKey_YCbCrMatrix, kCVImageBufferYCbCrMatrix_ITU_R_709_2)
     setBitrate(bitrate)
-    VTCompressionSessionPrepareToEncodeFrames(created)
+    let prepared = VTCompressionSessionPrepareToEncodeFrames(created)
+    guard prepared == noErr else {
+      invalidate()
+      throw LanCamError.encoder("LC_ENCODER (\(prepared)).")
+    }
   }
 
   deinit {
@@ -70,27 +74,29 @@ final class VideoEncoder {
     set(kVTCompressionPropertyKey_DataRateLimits, limits)
   }
 
-  func encode(_ pixelBuffer: CVPixelBuffer, pts: CMTime, forceKeyframe: Bool) {
+  func encode(_ pixelBuffer: CVPixelBuffer, pts: CMTime, micros: UInt64, capture: StreamServer.Capture) {
     guard let session else { return }
-    let props: CFDictionary? = forceKeyframe
-      ? [kVTEncodeFrameOptionKey_ForceKeyFrame as String: true] as CFDictionary
-      : nil
-    VTCompressionSessionEncodeFrame(
+    let result = VTCompressionSessionEncodeFrame(
       session,
       imageBuffer: pixelBuffer,
       presentationTimeStamp: pts,
       duration: .invalid,
-      frameProperties: props,
+      frameProperties: capture.forceKeyframe ? Self.forceIDR : nil,
       infoFlagsOut: nil
     ) { [weak self] status, _, sampleBuffer in
-      guard status == noErr, let sampleBuffer, let self else { return }
-      self.emit(sampleBuffer)
+      guard let self else { return }
+      guard status == noErr, let sampleBuffer else {
+        self.onOutput(nil, capture)
+        return
+      }
+      self.onOutput(Self.packet(sampleBuffer, pts: micros), capture)
     }
+    if result != noErr { onOutput(nil, capture) }
   }
 
   func invalidate() {
     guard let session else { return }
-    VTCompressionSessionCompleteFrames(session, untilPresentationTimeStamp: .invalid)
+    // Don't drain stale frames into a new session. Generations also reject late callbacks.
     VTCompressionSessionInvalidate(session)
     self.session = nil
   }
@@ -101,58 +107,40 @@ final class VideoEncoder {
     return VTSessionSetProperty(session, key: key, value: value) == noErr
   }
 
-  private func emit(_ sample: CMSampleBuffer) {
-    guard let block = CMSampleBufferGetDataBuffer(sample) else { return }
+  private static func packet(_ sample: CMSampleBuffer, pts: UInt64) -> Data? {
+    guard let block = CMSampleBufferGetDataBuffer(sample),
+      let format = CMSampleBufferGetFormatDescription(sample)
+    else { return nil }
     let attachments = CMSampleBufferGetSampleAttachmentsArray(sample, createIfNecessary: false) as? [[CFString: Any]]
-    let notSync = (attachments?.first?[kCMSampleAttachmentKey_NotSync] as? Bool) ?? false
-    let keyframe = !notSync
-
-    let length = CMBlockBufferGetDataLength(block)
-    var out = Data()
-    out.reserveCapacity(length + 128)
-
-    var nalHeaderLength: Int32 = 4
-    if keyframe, let format = CMSampleBufferGetFormatDescription(sample) {
-      var count = 0
-      CMVideoFormatDescriptionGetH264ParameterSetAtIndex(
-        format, parameterSetIndex: 0, parameterSetPointerOut: nil, parameterSetSizeOut: nil,
-        parameterSetCountOut: &count, nalUnitHeaderLengthOut: &nalHeaderLength
-      )
+    let keyframe = (attachments?.first?[kCMSampleAttachmentKey_NotSync] as? Bool) != true
+    var count = 0
+    var headerLength: Int32 = 0
+    guard CMVideoFormatDescriptionGetH264ParameterSetAtIndex(
+      format, parameterSetIndex: 0, parameterSetPointerOut: nil, parameterSetSizeOut: nil,
+      parameterSetCountOut: &count, nalUnitHeaderLengthOut: &headerLength
+    ) == noErr, count >= 2 else { return nil }
+    var parameterSets: Data?
+    if keyframe {
+      var sets = Data(capacity: 128)
       for index in 0..<count {
         var pointer: UnsafePointer<UInt8>?
         var size = 0
-        let status = CMVideoFormatDescriptionGetH264ParameterSetAtIndex(
+        guard CMVideoFormatDescriptionGetH264ParameterSetAtIndex(
           format, parameterSetIndex: index, parameterSetPointerOut: &pointer, parameterSetSizeOut: &size,
           parameterSetCountOut: nil, nalUnitHeaderLengthOut: nil
-        )
-        if status == noErr, let pointer {
-          out.append(contentsOf: Self.startCode)
-          out.append(pointer, count: size)
-        }
+        ) == noErr, let pointer, size > 0 else { return nil }
+        sets.append(contentsOf: [0, 0, 0, 1])
+        sets.append(pointer, count: size)
       }
+      parameterSets = sets
     }
 
-    // AVCC (length-prefixed NAL units) -> Annex-B (start codes).
-    var avcc = Data(count: length)
-    let copied = avcc.withUnsafeMutableBytes { raw -> OSStatus in
-      guard let base = raw.baseAddress else { return -1 }
-      return CMBlockBufferCopyDataBytes(block, atOffset: 0, dataLength: length, destination: base)
+    let length = CMBlockBufferGetDataLength(block)
+    return StreamPacket.video(
+      pts: pts, parameterSets: parameterSets, length: length, nalHeaderLength: Int(headerLength)
+    ) { bytes in
+      guard let base = bytes.baseAddress else { return false }
+      return CMBlockBufferCopyDataBytes(block, atOffset: 0, dataLength: length, destination: base) == noErr
     }
-    guard copied == noErr else { return }
-    let headerLength = Int(nalHeaderLength)
-    var offset = 0
-    while offset + headerLength <= length {
-      var nalLength = 0
-      for i in 0..<headerLength {
-        nalLength = (nalLength << 8) | Int(avcc[offset + i])
-      }
-      offset += headerLength
-      guard nalLength > 0, offset + nalLength <= length else { break }
-      out.append(contentsOf: Self.startCode)
-      out.append(avcc[offset..<(offset + nalLength)])
-      offset += nalLength
-    }
-
-    onOutput(out, keyframe, CMSampleBufferGetPresentationTimeStamp(sample))
   }
 }

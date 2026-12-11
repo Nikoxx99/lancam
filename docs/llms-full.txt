@@ -1,228 +1,106 @@
 # LanCam
 
-> LanCam is a free, open-source (MIT) app that turns an iPhone into a low-latency wireless webcam and microphone for Windows PCs over the local Wi-Fi network, in 1080p at up to 60 fps. It is an open-source alternative to DroidCam, EpocCam and Camo for iPhone users on Windows, and brings the idea of Apple's Continuity Camera to Windows.
-
-Key facts:
+> LanCam is an open-source iPhone camera and microphone for OBS Studio on Windows. Video and audio travel over the local network. The Windows download installs the OBS plugin. It requires a separate iPhone app.
 
-- Platforms: iPhone with iOS 17 or later (sender app) and Windows 10 or 11 (receiver).
-- Video: H.264 encoded in hardware with Apple VideoToolbox low-latency rate control, Constrained High profile, no B-frames. 720p30, 1080p30 and 1080p60.
-- Audio: uncompressed PCM, 48 kHz mono, 5 ms hardware buffers. No codec delay.
-- Transport: TCP on port 8547 with TCP_NODELAY, a small send buffer and active frame dropping, so delay never accumulates. Bonjour service `_lancam._tcp` for automatic discovery.
-- Measured on the PC with the built-in iPhone simulator: about 5 ms from network packet to virtual camera at 1080p60, Wi-Fi time not included.
-- The iPhone app lets you choose any lens (main, ultra wide, telephoto, front, external) and any microphone (bottom, front or back iPhone mic, AirPods/Bluetooth, wired, USB), even during a call.
-- On Windows, the LanCam plugin for OBS Studio adds an "iPhone (LanCam)" source with the video and the microphone; OBS Virtual Camera takes it to Zoom, Google Meet, Microsoft Teams and Discord. A Python command-line receiver does the same without opening OBS.
-- The iPhone app is built with Expo (React Native) plus a native Swift module, and compiled in the cloud with Expo EAS, so no Mac is needed. It is not on the App Store yet.
-- Not supported yet: USB connection, macOS or Linux receivers, HEVC.
-- Author: Nicolas Echeverry (GitHub: Nikoxx99).
+## Requirements and downloads
 
-## Docs
+- [LanCam for iPhone](https://nikoxx99.github.io/lancam/#ios) requires iOS 17 or later. Version 0.3.0 defaults to English. Tap the connection status to select Spanish. Installation requires a TestFlight invitation or a signed build from source.
+- [OBS plugin 0.2.0](https://github.com/Nikoxx99/lancam/releases/tag/obs-v0.2.0) requires OBS Studio 32+ on Windows x64. Check the SHA-256 in the release notes before installing.
+- [Unsigned Windows x64 installer](https://github.com/Nikoxx99/lancam/releases/download/obs-v0.2.0/lancam-obs-windows-x64.exe)
+- [Windows x64 ZIP with install.ps1](https://github.com/Nikoxx99/lancam/releases/download/obs-v0.2.0/lancam-obs-windows-x64.zip)
+- [MIT license](https://github.com/Nikoxx99/lancam/blob/main/LICENSE)
 
-- [README](https://github.com/Nikoxx99/lancam/blob/main/README.md): features, latency design, requirements, installation and usage.
-- [README en español](https://github.com/Nikoxx99/lancam/blob/main/README.es.md): la misma información en español.
-- [Network protocol](https://github.com/Nikoxx99/lancam/blob/main/docs/protocol.md): message format and the low-latency rules.
-- [Full text for LLMs](https://nikoxx99.github.io/lancam/llms-full.txt): this file plus the README and the protocol.
+## Using LanCam
 
-## Source
+- [Connect the iPhone to OBS](https://nikoxx99.github.io/lancam/#setup). Open LanCam, then add the iPhone (LanCam) source. The OBS plugin receives both video and audio without Python.
+- [Camera and microphone in calls](https://nikoxx99.github.io/lancam/#calls). OBS Virtual Camera sends video only. Use the PC microphone or monitor the source through a virtual audio device such as VB-CABLE.
+- [Video formats](https://nikoxx99.github.io/lancam/#quality) include 720p30, 1080p30 and 1080p60 depending on the lens. Output is landscape 16:9 H.264. Audio is mono PCM at 48 kHz.
+- [Network protocol](https://github.com/Nikoxx99/lancam/blob/main/docs/protocol.md). The iPhone advertises `_lancam._tcp` via Bonjour and listens on TCP port 8547. Use a trusted network. Media is unencrypted and a new receiver replaces the previous connection.
+- [OBS discovery and audio troubleshooting](https://nikoxx99.github.io/lancam/#faq)
 
-- [iPhone app](https://github.com/Nikoxx99/lancam/tree/main/app): Expo SDK 58 app; capture, encoding and networking live in `app/modules/lancam-stream/ios`.
-- [OBS plugin](https://github.com/Nikoxx99/lancam/tree/main/obs-plugin): C source plugin for OBS Studio 32+ on Windows; install with `irm https://raw.githubusercontent.com/Nikoxx99/lancam/main/obs-plugin/scripts/get.ps1 | iex`.
-- [Windows receiver](https://github.com/Nikoxx99/lancam/tree/main/desktop): Python 3.12 command-line tool `lancam`, managed with uv.
+## Documentation
 
-## Optional
+- [English website](https://nikoxx99.github.io/lancam/) and [iPhone build instructions](https://github.com/Nikoxx99/lancam/blob/main/README.md#build-the-iphone-app)
+- [Sitio en español](https://nikoxx99.github.io/lancam/es/), [instalación](https://nikoxx99.github.io/lancam/es/#setup), [guía completa](https://github.com/Nikoxx99/lancam/blob/main/README.es.md) y [protocolo](https://github.com/Nikoxx99/lancam/blob/main/docs/protocol.es.md)
+- [Setup, troubleshooting and protocol in English and Spanish](https://nikoxx99.github.io/lancam/llms-full.txt)
+- [Validation guide](https://github.com/Nikoxx99/lancam/blob/main/docs/validation.md) and [guía de pruebas](https://github.com/Nikoxx99/lancam/blob/main/docs/validation.es.md)
 
-- [Website](https://nikoxx99.github.io/lancam/)
-- [Sitio en español](https://nikoxx99.github.io/lancam/es/)
+## Source code
 
+- [iPhone app](https://github.com/Nikoxx99/lancam/tree/main/app) built with Expo and a native Swift module
+- [Windows OBS source plugin](https://github.com/Nikoxx99/lancam/tree/main/obs-plugin) written in C
+- [Optional Python receiver and iPhone simulator](https://github.com/Nikoxx99/lancam/tree/main/desktop)
 
----
+## [Set up LanCam in OBS Studio](https://nikoxx99.github.io/lancam/#setup)
 
-# README
+The LanCam iPhone app sends video and audio to OBS Studio over Wi-Fi. Stream in 1080p at up to 60 fps on supported cameras.
 
-﻿<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="brand/png/lancam-logo-dark.png">
-    <img src="brand/png/lancam-logo.png" alt="LanCam" width="360">
-  </picture>
-</p>
+## [Install the plugin](https://nikoxx99.github.io/lancam/#plugin)
 
-<p align="center">
-  <strong>Use your iPhone as a low-latency 1080p60 webcam and microphone for Windows, over Wi-Fi.</strong><br>
-  Free and open source. Pick any lens and any mic.
-</p>
+Close OBS Studio 32+ on Windows x64. Check the unsigned LanCam 0.2.0 installer against the release SHA-256, then run it. For the ZIP, extract the files and run install.ps1.
 
-<p align="center">
-  <a href="https://nikoxx99.github.io/lancam/">Website</a> ·
-  <a href="README.es.md">Español</a> ·
-  <a href="docs/protocol.md">Protocol</a> ·
-  <a href="#install">Install</a> ·
-  <a href="#faq">FAQ</a>
-</p>
+## [Prepare your iPhone](https://nikoxx99.github.io/lancam/#ios)
 
-<p align="center">
-  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-0A84FF">
-  <img alt="iOS 17+" src="https://img.shields.io/badge/iOS-17%2B-0A84FF">
-  <img alt="Windows 10/11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0A84FF">
-  <img alt="1080p60" src="https://img.shields.io/badge/video-1080p60-0A84FF">
-</p>
+On iOS 17 or later, install LanCam 0.3.0 through TestFlight with an invitation or build it from source. Allow camera, microphone and local network access. English is the default. Tap the connection status to switch to Spanish.
 
----
+## [Add the source](https://nikoxx99.github.io/lancam/#connect)
 
-**LanCam** turns an iPhone into a wireless webcam and microphone for a Windows PC on the same local network. The iPhone app captures and encodes video in hardware and streams it over Wi-Fi; a plugin for OBS Studio receives it on the PC, and OBS's virtual camera makes it available to Zoom, Google Meet, Microsoft Teams and Discord. It is an open-source alternative to DroidCam, EpocCam and Camo for iPhone users on Windows, and brings the idea of Apple's Continuity Camera to Windows.
+Keep LanCam open on the same trusted network as your PC. The stream is unencrypted. Reopen OBS and choose Sources → + → iPhone (LanCam). Select your phone and check the preview and the audio meter.
 
-```
-iPhone (LanCam app)                                 Windows PC (OBS + LanCam plugin)
-camera ─► ISP ─► VideoToolbox H.264 ─┐             ┌─► H.264 decoder ─► "iPhone (LanCam)" source ─► OBS Virtual Camera
-mic ─► PCM 48 kHz ────────────────────┴─ TCP 8547 ─┴─► source audio ─► OBS mixer (monitor to VB-CABLE for other apps)
-                         Bonjour _lancam._tcp ───────► automatic discovery
-```
+## [Take your OBS scene into a call](https://nikoxx99.github.io/lancam/#virtual-camera)
 
-## Features
+Click Start Virtual Camera in OBS, then choose OBS Virtual Camera in your meeting app. It carries video only. Keep your PC microphone or route the iPhone audio separately.
 
-- **Camera selector:** main, ultra wide, telephoto, front, the auto-switching dual/triple cameras and external cameras. Switch during a call without dropping it.
-- **Microphone selector:** the iPhone's bottom, front or back mic (cardioid), AirPods and other Bluetooth headsets, wired or USB mics.
-- **720p30, 1080p30 and 1080p60**, limited to what each lens supports.
-- **Automatic discovery:** the PC finds the iPhone on the Wi-Fi with Bonjour, or connect by IP.
-- **Screen dimming** to save battery while streaming.
+## [OBS can’t find my iPhone](https://nikoxx99.github.io/lancam/#discovery)
 
-## Built for latency
+In the source properties, click Search for iPhones. If Bonjour discovery fails, tap the status in LanCam and enter the address under iPhone IP in OBS. Use TCP port 8547. Guest Wi-Fi may block connections between devices even with a manual IP.
 
-**On the iPhone**
+## [I see video but hear no audio in OBS](https://nikoxx99.github.io/lancam/#audio)
 
-- Native 4:2:0 video-range capture: frames go from the image signal processor to the hardware encoder with zero copies or conversions.
-- VideoToolbox with **low-latency rate control**, Constrained High profile, **no B-frames**, real-time priority and speed over quality.
-- Bitrate cap of 1.5× the average in any 1 s window, so bursts never flood the Wi-Fi.
-- Video stabilization off (it buffers frames), late frames discarded, fixed frame rate.
-- Encodes only while a PC is connected: no heat or battery spent while idle.
-- Custom TCP socket: `TCP_NODELAY`, ~80 ms send buffer and the Wi-Fi *video* service class (WMM AC_VI).
-- Congestion control: if more than ~120 ms is queued it drops stale frames, requests a keyframe and lowers the bitrate by 25 %, then recovers on its own.
-- Uncompressed PCM audio (no codec delay) with 5 ms hardware buffers.
+Enable Use the iPhone microphone in the source properties, check the microphone permission on the iPhone and unmute the source in the OBS mixer. Speak and watch the meter before recording.
 
-**On the PC**
+## [I want to use my iPhone mic in a call](https://nikoxx99.github.io/lancam/#calls)
 
-- Slice-threaded decoding (no frame-threading delay) with `LOW_DELAY` and `FAST` flags: about 0.4 ms per 1080p frame.
-- Frames go to the virtual camera as I420, never converted to RGB.
-- Drops and asks for a keyframe instead of falling behind. Optional GPU decoding with `--hwaccel d3d11va`.
+With VB-CABLE installed, open Settings → Audio in OBS and set Monitoring Device to CABLE Input. In Advanced Audio Properties, set LanCam to Monitoring Enabled (Monitor and Output in older versions). Choose CABLE Output as the microphone in Zoom, Google Meet, Teams or Discord.
 
-Measured with the built-in iPhone simulator: **1080p60 steady, 0 dropped frames, about 5 ms from packet to virtual camera** (Wi-Fi time not included).
+## [Video stutters or 60 fps is unavailable](https://nikoxx99.github.io/lancam/#quality)
 
-## Requirements
+Try 1080p at 30 fps for calls or 720p at 30 fps to reduce network use. 1080p at 60 fps depends on the lens. For a steadier connection, connect the PC by Ethernet and use 5 GHz Wi-Fi on the iPhone.
 
-- **PC:** Windows 10 or 11 and [OBS Studio](https://obsproject.com/) 32 or later. To use the iPhone mic in other apps: [VB-CABLE](https://vb-audio.com/Cable/).
-- **iPhone:** iOS 17 or later with the LanCam app.
-- Both on the same network. Best results with the PC wired to the router and the iPhone on 5 GHz or 6 GHz Wi-Fi.
+## [The source is missing after installation](https://nikoxx99.github.io/lancam/#install)
 
-## Install
+Close OBS completely, check that you have OBS Studio 32 or later for Windows x64 and run the installer again. In PowerShell, run Get-FileHash .\lancam-obs-windows-x64.exe in the download folder before installing. Compare the hash with the one on GitHub.
 
-**OBS plugin.** Close OBS and run in PowerShell (no admin rights needed):
+# LanCam streaming protocol v1
 
-```powershell
-irm https://raw.githubusercontent.com/Nikoxx99/lancam/main/obs-plugin/scripts/get.ps1 | iex
-```
+[Español](https://github.com/Nikoxx99/lancam/blob/main/docs/protocol.es.md) · [Setup](https://github.com/Nikoxx99/lancam/blob/main/README.md) · [Validation](https://github.com/Nikoxx99/lancam/blob/main/docs/validation.md)
 
-It copies the plugin to `C:\ProgramData\obs-studio\plugins\lancam`. You can also download `lancam-obs-windows-x64.zip` from [Releases](https://github.com/Nikoxx99/lancam/releases), unzip it and run `install.ps1`. To build it yourself, see [`obs-plugin/`](obs-plugin/README.md).
+The iPhone listens on IPv4 TCP port **8547** and advertises `_lancam._tcp.local.` via Bonjour. The PC connects to the advertised address and port or uses a manual address. A new connection replaces the current receiver, even on the same PC.
 
-**iPhone app.** Every push to `main` that touches `app/` builds the app on a GitHub macOS runner and uploads it to TestFlight (`.github/workflows/ios-testflight.yml`). To build it with Expo EAS instead (needs an Expo account and an Apple Developer account):
+Use a trusted LAN. Version 1 has no authentication, pairing or transport encryption. Anyone who can reach the listening port can receive the stream and displace the current receiver.
 
-```powershell
-cd app
-pnpm install
-pnpm dlx eas-cli login
-pnpm dlx eas-cli build --profile simulator --platform ios   # compile check, no Apple credentials
-pnpm dlx eas-cli build --profile preview --platform ios     # installable build for your registered iPhone
-```
+## Message framing
 
-## Usage
+Read exactly **16 bytes** for the header, then exactly `length` bytes for the payload. A TCP read can return part of a message or span several messages. Header fields are unsigned and big-endian (`>HBBQI` in Python).
 
-1. Open LanCam on the iPhone.
-2. In OBS: **Sources > + > iPhone (LanCam)**. It finds the iPhone on your Wi-Fi by itself; if it does not show up, type its IP in the source's properties.
-3. For Zoom, Meet or Teams, click **Start Virtual Camera** in OBS and choose **OBS Virtual Camera** there.
+| Offset | Field | Type | Meaning |
+| --- | --- | --- | --- |
+| 0 | `magic` | u16 | `0x4C43` (ASCII `LC`) |
+| 2 | `type` | u8 | Message type below |
+| 3 | `flags` | u8 | Bit 0 marks a video keyframe. Set unused bits to zero. |
+| 4 | `pts_us` | u64 | Capture time in microseconds since the Unix epoch on the sender's clock. Use zero for HELLO and control messages. |
+| 12 | `length` | u32 | Payload size in bytes, excluding the header |
 
-The iPhone mic arrives as the source's audio. For other apps to hear it, set **Settings > Audio > Monitoring Device** to *CABLE Input*, set the source to *Monitor and Output* in **Advanced Audio Properties**, and pick *CABLE Output* as the microphone in the other app.
+Both receivers reject an invalid magic number or a payload larger than **16 MiB**. The OBS plugin also closes the connection on an empty HELLO or VIDEO.
 
-### Command-line receiver (Python)
+| Type | Direction | Payload |
+| --- | --- | --- |
+| `0x01` HELLO | iPhone → PC | UTF-8 JSON describing the stream on connection and after format changes |
+| `0x02` VIDEO | iPhone → PC | One H.264 Annex B access unit. Keyframes include SPS and PPS. |
+| `0x03` AUDIO | iPhone → PC | Signed 16-bit little-endian PCM, interleaved. The iPhone sends 48 kHz mono. |
+| `0x10` REQUEST_KEYFRAME | PC → iPhone | Empty. Send the 16-byte header only. |
 
-The `lancam` receiver in `desktop/` does the same without opening OBS (it still uses OBS's virtual camera driver) and includes the iPhone simulator used in tests. It needs [uv](https://docs.astral.sh/uv/):
-
-```powershell
-cd desktop
-uv sync
-uv run lancam                                   # find the iPhone and publish the virtual camera
-uv run lancam --audio-device "CABLE Input"      # iPhone mic shows up as "CABLE Output" in other apps
-uv run lancam --host 192.168.1.34 --preview     # fixed IP plus a preview window
-uv run lancam audio-devices                     # list audio outputs
-```
-
-No iPhone at hand? Simulate one; the OBS plugin finds it too:
-
-```powershell
-uv run lancam fake-phone --fps 60 --bitrate 16   # terminal 1
-uv run lancam --host 127.0.0.1                    # terminal 2 (or add the OBS source)
-```
-
-## Project layout
-
-| Folder             | What it is                                                                     |
-| ------------------ | ------------------------------------------------------------------------------ |
-| `app/`             | iPhone app: Expo SDK 58 plus the native Swift module `modules/lancam-stream`.   |
-| `obs-plugin/`      | OBS Studio source plugin in C: Bonjour discovery, H.264 decoding, audio.        |
-| `desktop/`         | Windows receiver in Python (uv): virtual camera, audio and the iPhone simulator. |
-| `docs/`            | Network protocol and the website (GitHub Pages).                               |
-| `brand/`           | Logo, app icon and social images (SVG sources plus the render script).         |
-| `site/`            | Website generator (English and Spanish from one template).                     |
-
-## FAQ
-
-**Is LanCam free?** Yes. MIT licensed, no ads, watermarks or resolution limits.
-
-**Do I need a Mac?** No. The iPhone app is compiled in the cloud with Expo EAS from Windows. Installing it on your iPhone needs an Apple Developer account.
-
-**Is it on the App Store?** Not yet. LanCam is in early development; for now you build and install it yourself.
-
-**How is it different from DroidCam, EpocCam or Camo?** It is open source, made only for the local network and tuned for latency: hardware H.264 without B-frames, uncompressed audio, and a sender that drops frames instead of building up delay. You can also pick any of the iPhone's lenses and microphones.
-
-**Is this Continuity Camera for Windows?** Same idea. Continuity Camera works with Macs; LanCam brings iPhone-as-webcam to Windows PCs.
-
-**Does it work over USB?** Not yet; Wi-Fi only for now.
-
-## Roadmap
-
-- Native Windows 11 virtual camera (`MFCreateVirtualCamera`) so OBS is not required.
-- Optional HEVC and 4K30 on cameras that support it.
-- USB connection.
-
-## License
-
-[MIT](LICENSE) © Nicolas Echeverry
-
-
----
-
-# Protocolo LanCam v1
-
-TCP en el puerto **8547**. El iPhone escucha y el PC se conecta. Solo hay un PC a la vez: si se conecta otro, reemplaza al anterior.
-
-El iPhone se anuncia por Bonjour como `_lancam._tcp`; el nombre del servicio es el nombre del iPhone.
-
-## Mensajes
-
-Cada mensaje es una cabecera de 16 bytes en big-endian seguida de `length` bytes de contenido.
-
-| Campo    | Tipo | Valor                                                    |
-| -------- | ---- | -------------------------------------------------------- |
-| `magic`  | u16  | `0x4C43` («LC»)                                          |
-| `type`   | u8   | ver tabla                                                |
-| `flags`  | u8   | bit 0 = keyframe                                         |
-| `pts_us` | u64  | instante de captura en µs desde epoch Unix (reloj del iPhone) |
-| `length` | u32  | bytes de contenido                                       |
-
-| Tipo   | Sentido        | Contenido                                                                 |
-| ------ | -------------- | ------------------------------------------------------------------------- |
-| `0x01` | iPhone → PC    | HELLO: JSON con el formato. Se envía al conectar y cada vez que cambia.    |
-| `0x02` | iPhone → PC    | VIDEO: una unidad de acceso H.264 en Annex-B. Los keyframes llevan SPS/PPS. |
-| `0x03` | iPhone → PC    | AUDIO: PCM s16le entrelazado, ~20 ms por mensaje.                         |
-| `0x10` | PC → iPhone    | Pedir keyframe (sin contenido).                                           |
-
-Ejemplo de HELLO:
+### HELLO
 
 ```json
 {
@@ -234,10 +112,135 @@ Ejemplo de HELLO:
 }
 ```
 
-## Reglas para baja latencia
+After HELLO, reset video decoding, request a keyframe and ignore dependent video frames until a keyframe arrives. Audio can start immediately. Compute sample frames per AUDIO message as `length / (2 × channels)`. Packet duration can vary.
 
-- **Sin B-frames.** Cada cuadro se puede mostrar apenas se decodifica.
-- **El iPhone nunca acumula atraso.** Si su cola de envío pasa de ~120 ms de video, descarta los cuadros pendientes, espera un keyframe nuevo y baja el bitrate un 25 %. Lo recupera un 10 % cada 5 s sin congestión.
-- **El PC tampoco.** Si el decodificador acumula 6 cuadros, los descarta y pide un keyframe (`0x10`).
-- **Audio con colchón corto.** El PC reproduce con 40 ms de colchón. Si llega a 160 ms, recorta hasta volver a 40 ms.
-- Después de un HELLO, el PC reinicia el decodificador y descarta todo hasta el siguiente keyframe.
+The complete keyframe request in hexadecimal is `4C 43 10 00 00 00 00 00 00 00 00 00 00 00 00 00`. The iPhone closes the session on an invalid control header or a nonzero control payload length.
+
+## Sender behavior
+
+These values describe implementation settings. End-to-end latency depends on capture, network conditions, decoding and output.
+
+- **Encoding.** VideoToolbox encodes H.264 without B-frames. The app targets 5 Mbps at 720p30, 10 Mbps at 1080p30 and 16 Mbps at 1080p60. It requests a one-second rate limit of 1.5 times the target to control bursts.
+- **Socket.** `TCP_NODELAY` avoids waiting to combine writes. The sender requests a send buffer of 80 ms of video at the current target, with a minimum of 64 KiB, to limit data hidden in the kernel. The send timeout is 2 s.
+- **Queue.** Pending video has a byte budget of 120 ms at the current bitrate. A single large keyframe can exceed it. On overflow, a new keyframe replaces queued video. Otherwise the sender drops pending media and forces a keyframe.
+- **Stalls.** Pending media expires after 120 ms on a monotonic clock. A write blocked for 120 ms stops new encoding and audio conversion. A partial packet must finish in order or the connection must close. Connection and format changes invalidate earlier capture callbacks.
+- **Recovery.** Congestion reduces the target bitrate by 25% down to 2 Mbps. After more than 5 s without congestion, the sender raises it in 10% steps at similar intervals up to the selected target.
+
+## Receiver behavior
+
+- Both receivers discard a full six-frame decode queue when another frame arrives. They resume with a keyframe. The OBS plugin also resets on a decode error and spaces keyframe requests at least 300 ms apart.
+- OBS shares incoming video packets with FFmpeg and flushes the decoder on HELLO. It maps capture timestamps to the OBS clock using the minimum observed arrival offset over four-second windows. Its log estimates latency using wall clocks, so clock skew can distort the result.
+- The plugin times out after 1.5 s without incoming data, clears the last frame on disconnect and retries after 250 ms. A failed connection attempt triggers a 1 s wait.
+- The Python receiver buffers 40 ms of audio by default to absorb jitter. Above 160 ms it trims back to the target. This buffer is specific to Python.
+
+## Reference implementations
+
+[iOS sender](https://github.com/Nikoxx99/lancam/blob/main/app/modules/lancam-stream/ios/StreamServer.swift) · [Packet layout](https://github.com/Nikoxx99/lancam/blob/main/app/modules/lancam-stream/ios/StreamPacket.swift) · [Queue](https://github.com/Nikoxx99/lancam/blob/main/app/modules/lancam-stream/ios/StreamQueue.swift) · [OBS receiver](https://github.com/Nikoxx99/lancam/blob/main/obs-plugin/src/lancam-source.c) · [Python protocol](https://github.com/Nikoxx99/lancam/blob/main/desktop/src/lancam_receiver/protocol.py) · [Phone simulator](https://github.com/Nikoxx99/lancam/blob/main/desktop/src/lancam_receiver/fake_phone.py)
+
+---
+
+## [Configura LanCam en OBS Studio](https://nikoxx99.github.io/lancam/es/#setup)
+
+La app LanCam para iPhone envía video y audio a OBS Studio por Wi-Fi. Transmite hasta en 1080p a 60 fps con cámaras compatibles.
+
+## [Instala el plugin](https://nikoxx99.github.io/lancam/es/#plugin)
+
+Cierra OBS Studio 32 o superior en Windows x64. El instalador de LanCam 0.2.0 viene sin firma. Verifica su SHA-256 en GitHub y ejecútalo. Si usas el ZIP, descomprímelo y ejecuta install.ps1.
+
+## [Prepara tu iPhone](https://nikoxx99.github.io/lancam/es/#ios)
+
+En iOS 17 o superior, instala LanCam 0.3.0 con una invitación de TestFlight o compila la app. Permite el acceso a la cámara, al micrófono y a la red local. La app abre en inglés. Toca el estado de conexión para cambiar a español.
+
+## [Agrega la fuente](https://nikoxx99.github.io/lancam/es/#connect)
+
+Usa la misma red de confianza en ambos equipos. La transmisión va sin cifrar. Deja LanCam abierta. Abre OBS y elige Fuentes → + → iPhone (LanCam). Selecciona tu iPhone y revisa la vista previa y el medidor de audio.
+
+## [Lleva tu escena de OBS a la llamada](https://nikoxx99.github.io/lancam/es/#virtual-camera)
+
+Pulsa Iniciar cámara virtual en OBS y elige OBS Virtual Camera en tu aplicación de llamadas. La cámara virtual solo envía video. Puedes usar el micrófono del PC o enviar el audio del iPhone por separado.
+
+## [OBS no encuentra mi iPhone](https://nikoxx99.github.io/lancam/es/#discovery)
+
+Pulsa Buscar iPhones en las propiedades de la fuente. Si falla la detección por Bonjour, toca el estado en LanCam y escribe la dirección en IP del iPhone en OBS. Usa el puerto TCP 8547. Una red de invitados puede bloquear la conexión entre dispositivos incluso si escribes la IP.
+
+## [Veo video en OBS pero no escucho el audio](https://nikoxx99.github.io/lancam/es/#audio)
+
+Activa Usar el micrófono del iPhone en las propiedades de la fuente. Revisa el permiso del micrófono en el iPhone y activa el sonido de la fuente en el mezclador de OBS. Habla y revisa el medidor antes de grabar.
+
+## [Necesito el micrófono del iPhone en la llamada](https://nikoxx99.github.io/lancam/es/#calls)
+
+Con VB-CABLE instalado, abre Ajustes → Audio en OBS y elige CABLE Input como dispositivo de monitorización de audio. En Propiedades de audio avanzadas, elige Monitorización activada para LanCam. En versiones anteriores, usa la opción que combina monitorización y salida. En Zoom, Google Meet, Teams o Discord, selecciona CABLE Output como micrófono.
+
+## [El video se corta o no aparecen los 60 fps](https://nikoxx99.github.io/lancam/es/#quality)
+
+Prueba 1080p a 30 fps para llamadas o 720p a 30 fps para consumir menos datos. Los 1080p a 60 fps dependen de la lente. Para mejorar la conexión, conecta el PC por cable Ethernet y usa Wi-Fi de 5 GHz en el iPhone.
+
+## [La fuente no aparece después de instalar el plugin](https://nikoxx99.github.io/lancam/es/#install)
+
+Cierra OBS por completo, revisa que tengas OBS Studio 32 o superior para Windows x64 y vuelve a instalar el plugin. Antes de instalarlo, abre PowerShell en la carpeta de descargas, ejecuta Get-FileHash .\lancam-obs-windows-x64.exe y compara el resultado con el SHA-256 de GitHub.
+
+# Protocolo de transmisión de LanCam v1
+
+[English](https://github.com/Nikoxx99/lancam/blob/main/docs/protocol.md) · [Instalación](https://github.com/Nikoxx99/lancam/blob/main/README.es.md) · [Validación](https://github.com/Nikoxx99/lancam/blob/main/docs/validation.es.md)
+
+El iPhone escucha en el puerto TCP **8547** por IPv4 y anuncia `_lancam._tcp.local.` mediante Bonjour. El PC se conecta a la dirección y el puerto anunciados o usa una dirección manual. Una nueva conexión reemplaza al receptor actual, incluso en el mismo PC.
+
+Usa una red local de confianza. La versión 1 carece de autenticación, emparejamiento y cifrado de transporte. Cualquier equipo con acceso al puerto puede recibir la transmisión y desplazar al receptor actual.
+
+## Estructura de los mensajes
+
+Lee exactamente **16 bytes** de cabecera y luego `length` bytes de contenido. Una lectura TCP puede devolver una parte de un mensaje o abarcar varios. Los campos de la cabecera son enteros sin signo en orden big-endian (`>HBBQI` en Python).
+
+| Posición | Campo | Tipo | Significado |
+| --- | --- | --- | --- |
+| 0 | `magic` | u16 | `0x4C43` (ASCII `LC`) |
+| 2 | `type` | u8 | Tipo de mensaje de la tabla siguiente |
+| 3 | `flags` | u8 | El bit 0 indica un cuadro clave de video. Deja en cero los demás bits. |
+| 4 | `pts_us` | u64 | Instante de captura en microsegundos desde la época Unix según el reloj del emisor. Usa cero para HELLO y los mensajes de control. |
+| 12 | `length` | u32 | Tamaño del contenido en bytes, sin contar la cabecera |
+
+Ambos receptores rechazan una firma incorrecta o un contenido de más de **16 MiB**. El plugin de OBS también cierra la conexión si HELLO o VIDEO llegan vacíos.
+
+| Tipo | Dirección | Contenido |
+| --- | --- | --- |
+| `0x01` HELLO | iPhone → PC | JSON en UTF-8 con el formato de transmisión al conectar y después de cada cambio de formato |
+| `0x02` VIDEO | iPhone → PC | Una unidad de acceso H.264 Annex B. Los cuadros clave incluyen SPS y PPS. |
+| `0x03` AUDIO | iPhone → PC | PCM de 16 bits con signo, little-endian y entrelazado. El iPhone envía audio mono a 48 kHz. |
+| `0x10` REQUEST_KEYFRAME | PC → iPhone | Vacío. Envía solo los 16 bytes de cabecera. |
+
+### HELLO
+
+```json
+{
+  "v": 1,
+  "device": "iPhone",
+  "clock": "unix",
+  "video": { "codec": "h264", "width": 1920, "height": 1080, "fps": 30 },
+  "audio": { "codec": "pcm_s16le", "rate": 48000, "channels": 1 }
+}
+```
+
+Después de HELLO, reinicia la decodificación de video, pide un cuadro clave e ignora los cuadros dependientes hasta que llegue. El audio puede empezar de inmediato. Calcula las muestras por canal de cada mensaje AUDIO con `length / (2 × channels)`. La duración del paquete puede variar.
+
+La petición completa de cuadro clave en hexadecimal es `4C 43 10 00 00 00 00 00 00 00 00 00 00 00 00 00`. El iPhone cierra la sesión si la cabecera de control es inválida o si la longitud del contenido de control es distinta de cero.
+
+## Comportamiento del emisor
+
+Estos valores describen la configuración del sistema. La latencia de extremo a extremo depende de la captura, la red, la decodificación y la salida.
+
+- **Codificación.** VideoToolbox codifica H.264 sin cuadros B. La app apunta a 5 Mbps en 720p30, 10 Mbps en 1080p30 y 16 Mbps en 1080p60. Para controlar los picos solicita un límite de 1,5 veces esa tasa en ventanas de un segundo.
+- **Socket.** `TCP_NODELAY` evita la espera para agrupar escrituras. El emisor solicita un búfer de envío equivalente a 80 ms de video a la tasa actual, con un mínimo de 64 KiB, para limitar los datos pendientes en el sistema operativo. El tiempo de espera de envío es de 2 s.
+- **Cola.** El límite de bytes de video en espera equivale a 120 ms a la tasa actual. Un solo cuadro clave grande puede superarlo. Si hay desborde y llega un cuadro clave, reemplaza el video en cola. En otro caso, el emisor descarta el audio y video pendientes y fuerza un cuadro clave.
+- **Bloqueos.** El contenido pendiente vence a los 120 ms según un reloj monotónico. Una escritura bloqueada durante 120 ms suspende la codificación y la conversión de audio. Un paquete parcial debe terminar de enviarse en orden o cerrarse la conexión. Los cambios de conexión y formato invalidan las muestras anteriores que aún estaban en proceso.
+- **Recuperación.** La congestión reduce la tasa objetivo un 25 % hasta un mínimo de 2 Mbps. Tras más de 5 s sin congestión, el emisor la aumenta un 10 % a intervalos similares hasta volver a la tasa seleccionada.
+
+## Comportamiento de los receptores
+
+- Cuando llega otro cuadro y ya hay seis en la cola de decodificación, ambos receptores vacían la cola. Reanudan con un cuadro clave. El plugin de OBS también reinicia la decodificación tras un error y deja al menos 300 ms entre peticiones de cuadro clave.
+- OBS comparte los paquetes de video con FFmpeg y vacía el decodificador al recibir HELLO. Traduce las marcas de captura al reloj de OBS con la menor diferencia entre llegada y captura observada en ventanas de cuatro segundos. El registro estima la latencia con los relojes de ambos equipos, así que un desfase puede distorsionar el resultado.
+- El plugin cierra la sesión tras 1,5 s sin recibir datos, borra el último cuadro al desconectarse y reintenta a los 250 ms. Si falla el intento de conexión, espera 1 s.
+- El receptor Python acumula por defecto 40 ms de audio para compensar la variación entre llegadas. Si supera los 160 ms, recorta hasta volver al objetivo. Este búfer es exclusivo del receptor Python.
+
+## Implementaciones de referencia
+
+[Emisor de iOS](https://github.com/Nikoxx99/lancam/blob/main/app/modules/lancam-stream/ios/StreamServer.swift) · [Formato de paquetes](https://github.com/Nikoxx99/lancam/blob/main/app/modules/lancam-stream/ios/StreamPacket.swift) · [Cola](https://github.com/Nikoxx99/lancam/blob/main/app/modules/lancam-stream/ios/StreamQueue.swift) · [Receptor de OBS](https://github.com/Nikoxx99/lancam/blob/main/obs-plugin/src/lancam-source.c) · [Protocolo en Python](https://github.com/Nikoxx99/lancam/blob/main/desktop/src/lancam_receiver/protocol.py) · [Simulador de iPhone](https://github.com/Nikoxx99/lancam/blob/main/desktop/src/lancam_receiver/fake_phone.py)

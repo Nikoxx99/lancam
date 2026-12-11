@@ -8,26 +8,26 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 export const color = {
   bg: '#000000',
   /** Panels and sheets. */
-  surface: '#111113',
+  surface: '#10191F',
   /** Controls resting on a surface: pills, round buttons, rows when pressed. */
-  control: '#1E1E21',
-  controlPressed: '#2A2A2E',
+  control: '#1F2B33',
+  controlPressed: '#34424C',
   line: 'rgba(255,255,255,0.08)',
   /** Translucent fill for controls drawn over the camera image. */
-  glass: 'rgba(18,18,20,0.62)',
+  glass: 'rgba(5,12,18,0.76)',
   glassLine: 'rgba(255,255,255,0.12)',
   scrim: 'rgba(0,0,0,0.6)',
 
   text: '#F5F5F7',
-  textSecondary: '#A1A1A6',
-  textTertiary: '#636366',
+  textSecondary: '#BAC7CF',
+  textTertiary: '#94A7B0',
 
-  accent: '#0A84FF',
-  onAccent: '#FFFFFF',
-  /** Lens bar selection, like the iOS camera. */
-  highlight: '#FFD60A',
-  live: '#FF3B30',
-  ok: '#30D158',
+  accent: '#57EBCD',
+  onAccent: '#051A1A',
+  fade: 'rgba(1,6,10,0.96)',
+  clear: 'rgba(1,6,10,0)',
+  grid: 'rgba(255,255,255,0.42)',
+  live: '#FF554E',
   warn: '#FFD60A',
 } as const;
 
@@ -37,7 +37,7 @@ export const space = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 28, xx
 export const radius = { sm: 8, md: 12, lg: 16, xl: 22, pill: 999 } as const;
 
 /** Touch targets. */
-export const size = { control: 40, controlLarge: 48, shutter: 76, pill: 34, row: 56 } as const;
+export const size = { control: 44, controlLarge: 50, shutter: 78, row: 66 } as const;
 
 const tabular = ['tabular-nums' as const];
 

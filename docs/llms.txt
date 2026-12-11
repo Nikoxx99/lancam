@@ -1,34 +1,32 @@
 # LanCam
 
-> LanCam is a free, open-source (MIT) app that turns an iPhone into a low-latency wireless webcam and microphone for Windows PCs over the local Wi-Fi network, in 1080p at up to 60 fps. It is an open-source alternative to DroidCam, EpocCam and Camo for iPhone users on Windows, and brings the idea of Apple's Continuity Camera to Windows.
+> LanCam is an open-source iPhone camera and microphone for OBS Studio on Windows. Video and audio travel over the local network. The Windows download installs the OBS plugin. It requires a separate iPhone app.
 
-Key facts:
+## Requirements and downloads
 
-- Platforms: iPhone with iOS 17 or later (sender app) and Windows 10 or 11 (receiver).
-- Video: H.264 encoded in hardware with Apple VideoToolbox low-latency rate control, Constrained High profile, no B-frames. 720p30, 1080p30 and 1080p60.
-- Audio: uncompressed PCM, 48 kHz mono, 5 ms hardware buffers. No codec delay.
-- Transport: TCP on port 8547 with TCP_NODELAY, a small send buffer and active frame dropping, so delay never accumulates. Bonjour service `_lancam._tcp` for automatic discovery.
-- Measured on the PC with the built-in iPhone simulator: about 5 ms from network packet to virtual camera at 1080p60, Wi-Fi time not included.
-- The iPhone app lets you choose any lens (main, ultra wide, telephoto, front, external) and any microphone (bottom, front or back iPhone mic, AirPods/Bluetooth, wired, USB), even during a call.
-- On Windows, the LanCam plugin for OBS Studio adds an "iPhone (LanCam)" source with the video and the microphone; OBS Virtual Camera takes it to Zoom, Google Meet, Microsoft Teams and Discord. A Python command-line receiver does the same without opening OBS.
-- The iPhone app is built with Expo (React Native) plus a native Swift module, and compiled in the cloud with Expo EAS, so no Mac is needed. It is not on the App Store yet.
-- Not supported yet: USB connection, macOS or Linux receivers, HEVC.
-- Author: Nicolas Echeverry (GitHub: Nikoxx99).
+- [LanCam for iPhone](https://nikoxx99.github.io/lancam/#ios) requires iOS 17 or later. Version 0.3.0 defaults to English. Tap the connection status to select Spanish. Installation requires a TestFlight invitation or a signed build from source.
+- [OBS plugin 0.2.0](https://github.com/Nikoxx99/lancam/releases/tag/obs-v0.2.0) requires OBS Studio 32+ on Windows x64. Check the SHA-256 in the release notes before installing.
+- [Unsigned Windows x64 installer](https://github.com/Nikoxx99/lancam/releases/download/obs-v0.2.0/lancam-obs-windows-x64.exe)
+- [Windows x64 ZIP with install.ps1](https://github.com/Nikoxx99/lancam/releases/download/obs-v0.2.0/lancam-obs-windows-x64.zip)
+- [MIT license](https://github.com/Nikoxx99/lancam/blob/main/LICENSE)
 
-## Docs
+## Using LanCam
 
-- [README](https://github.com/Nikoxx99/lancam/blob/main/README.md): features, latency design, requirements, installation and usage.
-- [README en español](https://github.com/Nikoxx99/lancam/blob/main/README.es.md): la misma información en español.
-- [Network protocol](https://github.com/Nikoxx99/lancam/blob/main/docs/protocol.md): message format and the low-latency rules.
-- [Full text for LLMs](https://nikoxx99.github.io/lancam/llms-full.txt): this file plus the README and the protocol.
+- [Connect the iPhone to OBS](https://nikoxx99.github.io/lancam/#setup). Open LanCam, then add the iPhone (LanCam) source. The OBS plugin receives both video and audio without Python.
+- [Camera and microphone in calls](https://nikoxx99.github.io/lancam/#calls). OBS Virtual Camera sends video only. Use the PC microphone or monitor the source through a virtual audio device such as VB-CABLE.
+- [Video formats](https://nikoxx99.github.io/lancam/#quality) include 720p30, 1080p30 and 1080p60 depending on the lens. Output is landscape 16:9 H.264. Audio is mono PCM at 48 kHz.
+- [Network protocol](https://github.com/Nikoxx99/lancam/blob/main/docs/protocol.md). The iPhone advertises `_lancam._tcp` via Bonjour and listens on TCP port 8547. Use a trusted network. Media is unencrypted and a new receiver replaces the previous connection.
+- [OBS discovery and audio troubleshooting](https://nikoxx99.github.io/lancam/#faq)
 
-## Source
+## Documentation
 
-- [iPhone app](https://github.com/Nikoxx99/lancam/tree/main/app): Expo SDK 58 app; capture, encoding and networking live in `app/modules/lancam-stream/ios`.
-- [OBS plugin](https://github.com/Nikoxx99/lancam/tree/main/obs-plugin): C source plugin for OBS Studio 32+ on Windows; install with `irm https://raw.githubusercontent.com/Nikoxx99/lancam/main/obs-plugin/scripts/get.ps1 | iex`.
-- [Windows receiver](https://github.com/Nikoxx99/lancam/tree/main/desktop): Python 3.12 command-line tool `lancam`, managed with uv.
+- [English website](https://nikoxx99.github.io/lancam/) and [iPhone build instructions](https://github.com/Nikoxx99/lancam/blob/main/README.md#build-the-iphone-app)
+- [Sitio en español](https://nikoxx99.github.io/lancam/es/), [instalación](https://nikoxx99.github.io/lancam/es/#setup), [guía completa](https://github.com/Nikoxx99/lancam/blob/main/README.es.md) y [protocolo](https://github.com/Nikoxx99/lancam/blob/main/docs/protocol.es.md)
+- [Setup, troubleshooting and protocol in English and Spanish](https://nikoxx99.github.io/lancam/llms-full.txt)
+- [Validation guide](https://github.com/Nikoxx99/lancam/blob/main/docs/validation.md) and [guía de pruebas](https://github.com/Nikoxx99/lancam/blob/main/docs/validation.es.md)
 
-## Optional
+## Source code
 
-- [Website](https://nikoxx99.github.io/lancam/)
-- [Sitio en español](https://nikoxx99.github.io/lancam/es/)
+- [iPhone app](https://github.com/Nikoxx99/lancam/tree/main/app) built with Expo and a native Swift module
+- [Windows OBS source plugin](https://github.com/Nikoxx99/lancam/tree/main/obs-plugin) written in C
+- [Optional Python receiver and iPhone simulator](https://github.com/Nikoxx99/lancam/tree/main/desktop)

@@ -1,8 +1,6 @@
 name: OBS plugin
 
-# Builds the LanCam source plugin for OBS Studio on Windows. Every run uploads the zip as an
-# artifact; pushing a tag obs-vX.Y.Z publishes it as a GitHub release (scripts/get.ps1 installs
-# the newest obs-v* release).
+# Every build tests and uploads the installer and ZIP. Tags obs-vX.Y.Z publish both.
 
 on:
   workflow_dispatch:
@@ -11,10 +9,12 @@ on:
     tags: ["obs-v*"]
     paths:
       - "obs-plugin/**"
+      - "brand/png/lancam.ico"
       - ".github/workflows/obs-plugin.yml"
   pull_request:
     paths:
       - "obs-plugin/**"
+      - "brand/png/lancam.ico"
       - ".github/workflows/obs-plugin.yml"
 
 permissions:
@@ -39,6 +39,10 @@ jobs:
         shell: pwsh
         run: ./obs-plugin/scripts/build.ps1 -Package
 
+      - name: Test installation, rollback and update in isolation
+        shell: powershell
+        run: ./obs-plugin/scripts/test-installer.ps1
+
       - name: Check the DLL only links OBS, FFmpeg and Windows
         shell: pwsh
         run: |
@@ -51,6 +55,14 @@ jobs:
         with:
           name: lancam-obs-windows-x64
           path: obs-plugin/lancam-obs-windows-x64.zip
+          if-no-files-found: error
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lancam-obs-installer-windows-x64
+          path: obs-plugin/build/lancam-obs-windows-x64.exe
+          if-no-files-found: error
           retention-days: 14
 
       - name: Publish release
@@ -59,13 +71,60 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $notes = @"
-          Plugin de LanCam para OBS Studio 32 o más nuevo, Windows de 64 bits.
+          $exe = "obs-plugin/build/lancam-obs-windows-x64.exe"
+          $zip = "obs-plugin/lancam-obs-windows-x64.zip"
+          $version = [Reflection.AssemblyName]::GetAssemblyName((Resolve-Path $exe).Path).Version.ToString(3)
+          if ($env:GITHUB_REF_NAME -ne "obs-v$version") { throw "Tag does not match installer version $version" }
+          $download = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:GITHUB_REF_NAME"
+          $changesEn = $changesEs = ""
+          if ($version -eq "0.2.0") {
+            $changesEn = @"
+          ### What's new in 0.2.0
 
-          Instalación (cierra OBS antes):
-
-              irm https://raw.githubusercontent.com/Nikoxx99/lancam/main/obs-plugin/scripts/get.ps1 | iex
-
-          O descomprime el zip y ejecuta ``install.ps1``. Luego, en OBS: Fuentes > + > iPhone (LanCam).
+          - Install or update offline in English or Spanish. If Windows locks the plugin DLL, the installer restores the previous translations.
+          - Search for iPhones without freezing the OBS properties window.
+          - LanCam detects a stalled stream after 1.5 seconds without data and retries 250 ms after a disconnect. The decoder reuses video packets to avoid an extra copy.
           "@
-          gh release create "${{ github.ref_name }}" obs-plugin/lancam-obs-windows-x64.zip --title "LanCam para OBS ${{ github.ref_name }}" --notes $notes
+            $changesEs = @"
+          ### Novedades de la versión 0.2.0
+
+          - Instala o actualiza sin conexión en inglés o español. Si Windows bloquea la DLL del plugin, el instalador restaura las traducciones anteriores.
+          - Busca iPhones sin bloquear la ventana de propiedades de OBS.
+          - LanCam detecta si la transmisión lleva 1,5 segundos sin recibir datos y reintenta la conexión 250 ms después de un corte. El decodificador reutiliza los paquetes de video para evitar una copia adicional.
+          "@
+          }
+          $notes = @"
+          Use your iPhone as a **1080p webcam and microphone over Wi-Fi** in OBS Studio 32 or later on Windows 10 or 11 (x64). You need the LanCam app on an iPhone running iOS 17 or later.
+
+          [Download the Windows installer]($download/lancam-obs-windows-x64.exe) · [ZIP]($download/lancam-obs-windows-x64.zip) · [Setup guide](https://nikoxx99.github.io/lancam/) · [Español](#español)
+
+          1. Close OBS. The installer is unsigned. Compare its SHA-256 with the value below before opening it. Choose **Install** or **Update**.
+          2. Open LanCam on your iPhone and connect both devices to the same local network.
+          3. In OBS, choose **Sources > + > iPhone (LanCam)**. If you already have this source, keep using it.
+
+          For a manual installation, extract the ZIP and run ``install.ps1`` in PowerShell with OBS closed. The [plugin guide](https://github.com/$env:GITHUB_REPOSITORY/blob/$env:GITHUB_REF_NAME/obs-plugin/README.md) also covers command-line updates and connecting by IP.
+
+          $changesEn
+
+          ## Español
+
+          Usa tu iPhone como **webcam 1080p y micrófono por Wi-Fi** en OBS Studio 32 o posterior para Windows 10 u 11 de 64 bits. Necesitas la app LanCam en un iPhone con iOS 17 o posterior.
+
+          [Descargar el instalador para Windows]($download/lancam-obs-windows-x64.exe) · [ZIP]($download/lancam-obs-windows-x64.zip) · [Guía de instalación](https://nikoxx99.github.io/lancam/es/)
+
+          1. Cierra OBS. El instalador viene sin firma digital. Compara su SHA-256 con el valor de abajo antes de abrirlo. Elige **Español** y luego **Instalar** o **Actualizar**.
+          2. Abre LanCam en el iPhone y conecta ambos equipos a la misma red local.
+          3. En OBS, elige **Fuentes > + > iPhone (LanCam)**. Si ya tienes la fuente, sigue usándola.
+
+          Para instalarlo manualmente, descomprime el ZIP y ejecuta ``install.ps1`` en PowerShell con OBS cerrado. La [guía del plugin](https://github.com/$env:GITHUB_REPOSITORY/blob/$env:GITHUB_REF_NAME/obs-plugin/README.es.md) también explica cómo actualizarlo desde la consola y conectarte por IP.
+
+          $changesEs
+
+          ## SHA-256
+
+              $((Get-FileHash $exe).Hash)  lancam-obs-windows-x64.exe
+              $((Get-FileHash $zip).Hash)  lancam-obs-windows-x64.zip
+          "@
+          $notesFile = Join-Path $env:RUNNER_TEMP "lancam-release.md"
+          Set-Content -LiteralPath $notesFile -Value $notes -Encoding utf8
+          gh release create $env:GITHUB_REF_NAME $exe $zip --verify-tag --title "LanCam $version for OBS Studio | iPhone webcam and microphone for Windows x64" --notes-file $notesFile

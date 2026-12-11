@@ -2,158 +2,125 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useLanguage } from '../language';
 import { color, radius, size, space, type } from '../theme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
+type Action = { icon: IconName; label: string; onPress: () => void };
 
-/**
- * Round icon button with a short label underneath. `glass` is for controls drawn over the
- * camera image; the default sits on the black background.
- */
 export function RoundButton({
   icon,
   label,
   onPress,
-  glass,
-  showLabel = true,
-}: {
-  icon: IconName;
-  label: string;
-  onPress: () => void;
-  glass?: boolean;
-  showLabel?: boolean;
-}) {
+  selected,
+  small,
+}: Action & { selected?: boolean; small?: boolean }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ selected }}
       onPress={onPress}
-      hitSlop={8}
-      style={styles.roundWrap}
+      style={({ pressed }) => [styles.round, small && styles.small, pressed && styles.pressed]}
     >
-      {({ pressed }) => (
-        <>
-          <View style={[styles.round, glass && styles.glass, pressed && styles.roundPressed]}>
-            <Ionicons name={icon} size={20} color={color.text} />
-          </View>
-          {showLabel ? <Text style={[type.micro, styles.roundLabel]}>{label}</Text> : null}
-        </>
-      )}
+      <Ionicons name={icon} size={small ? 21 : 25} color={selected ? color.accent : color.text} />
     </Pressable>
   );
 }
 
-/**
- * Pause / resume, shaped like a record button: a red dot means "start sending", a red square
- * means "stop sending".
- */
-export function ShutterButton({ active, onPress }: { active: boolean; onPress: () => void }) {
+export function ShutterButton({ paused, onPress }: { paused: boolean; onPress: () => void }) {
+  const { t } = useLanguage();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={active ? 'Pausar la transmisión' : 'Transmitir'}
+      accessibilityLabel={paused ? t.resume : t.pause}
       onPress={onPress}
-      hitSlop={6}
+      style={({ pressed }) => [styles.ring, pressed && styles.pressed]}
     >
-      {({ pressed }) => (
-        <View style={[styles.shutter, pressed && styles.shutterPressed]}>
-          <View style={active ? styles.stop : styles.record} />
-        </View>
-      )}
+      <View style={[styles.shutter, paused && styles.resume]}>
+        <Ionicons name={paused ? 'play' : 'pause'} size={32} color={color.onAccent} />
+      </View>
     </Pressable>
   );
 }
 
-/** Compact value selector: icon, current value and a chevron. Opens a sheet with the options. */
-export function SettingPill({
-  icon,
-  value,
-  label,
-  onPress,
-  glass,
-}: {
-  icon: IconName;
-  value: string;
-  label: string;
-  onPress: () => void;
-  glass?: boolean;
-}) {
+export function SettingButton({ icon, value, label, onPress }: Action & { value: string }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${value}`} onPress={onPress} hitSlop={4}>
-      {({ pressed }) => (
-        <View style={[styles.setting, glass && styles.glass, pressed && styles.roundPressed]}>
-          <Ionicons name={icon} size={15} color={color.textSecondary} />
-          <Text style={[type.label, styles.settingValue]} numberOfLines={1}>
-            {value}
-          </Text>
-          <Ionicons name="chevron-down" size={13} color={color.textTertiary} />
-        </View>
-      )}
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${label}: ${value}`}
+      onPress={onPress}
+      style={({ pressed }) => [styles.setting, pressed && styles.pressed]}
+    >
+      <Ionicons name={icon} size={18} color={color.accent} />
+      <Text style={[type.label, styles.value]} numberOfLines={1}>
+        {value}
+      </Text>
+      <Ionicons name="chevron-down" size={13} color={color.textSecondary} />
     </Pressable>
   );
 }
 
-/** Full-width filled button, for the few screens that need one clear action. */
-export function PrimaryButton({ icon, label, onPress }: { icon?: IconName; label: string; onPress: () => void }) {
+export function PrimaryButton({ icon, label, onPress }: Action) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress}>
-      {({ pressed }) => (
-        <View style={[styles.primary, pressed && { opacity: 0.8 }]}>
-          {icon ? <Ionicons name={icon} size={18} color={color.onAccent} /> : null}
-          <Text style={[type.headline, { color: color.onAccent }]}>{label}</Text>
-        </View>
-      )}
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.primary, pressed && styles.pressed]}
+    >
+      <Ionicons name={icon} size={18} color={color.onAccent} />
+      <Text style={[type.headline, { color: color.onAccent }]}>{label}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  roundWrap: { alignItems: 'center', gap: space.xs + 2, minWidth: 56 },
   round: {
     width: size.controlLarge,
     height: size.controlLarge,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: color.control,
-  },
-  glass: {
     backgroundColor: color.glass,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     borderColor: color.glassLine,
   },
-  roundPressed: { backgroundColor: color.controlPressed },
-  roundLabel: { color: color.textSecondary },
-  shutter: {
+  small: { width: size.control, height: size.control },
+  pressed: { opacity: 0.68, transform: [{ scale: 0.96 }] },
+  ring: {
     width: size.shutter,
     height: size.shutter,
-    borderRadius: size.shutter / 2,
-    borderWidth: 4,
+    padding: space.xs,
+    borderRadius: radius.pill,
+    borderWidth: 2,
     borderColor: color.text,
+    backgroundColor: color.glass,
+  },
+  shutter: {
+    flex: 1,
+    borderRadius: radius.pill,
+    backgroundColor: color.text,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  shutterPressed: { opacity: 0.75, transform: [{ scale: 0.96 }] },
-  record: { width: size.shutter - 16, height: size.shutter - 16, borderRadius: radius.pill, backgroundColor: color.live },
-  stop: { width: 28, height: 28, borderRadius: 7, backgroundColor: color.live },
+  resume: { backgroundColor: color.accent },
   setting: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.xs + 2,
-    height: size.pill,
-    maxWidth: 220,
-    paddingHorizontal: space.md,
-    borderRadius: radius.pill,
-    backgroundColor: color.control,
+    justifyContent: 'center',
+    gap: space.sm,
+    minHeight: size.control,
+    paddingHorizontal: space.sm,
   },
-  settingValue: { flexShrink: 1 },
+  value: { flexShrink: 1, fontVariant: ['tabular-nums'] },
   primary: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: space.sm,
-    height: 50,
-    paddingHorizontal: space.xxl,
+    minHeight: size.controlLarge,
+    paddingHorizontal: space.xl,
     borderRadius: radius.md,
     backgroundColor: color.accent,
   },

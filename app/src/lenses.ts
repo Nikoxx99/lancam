@@ -1,5 +1,7 @@
 import type { Camera, CameraLens } from '../modules/lancam-stream';
 
+import type { Copy } from './language';
+
 type LensKind = 'ultraWide' | 'wide' | 'telephoto' | 'auto' | 'external' | 'front';
 
 export type LensOption = {
@@ -7,7 +9,7 @@ export type LensOption = {
   kind: LensKind;
   /** What the lens bar shows: "0,5×", "1×", "Tele", "Auto", "USB"; the front camera uses an icon. */
   short: string;
-  /** Full name, shown above the bar for the selected lens. */
+  /** Full name for VoiceOver. */
   caption: string;
 };
 
@@ -27,21 +29,21 @@ function lensOf(camera: Camera): CameraLens {
   return 'wide';
 }
 
-function describe(camera: Camera): LensOption {
+function describe(camera: Camera, t: Copy, language: string): LensOption {
   const lens = lensOf(camera);
   switch (lens) {
     case 'ultraWide':
-      return { camera, kind: 'ultraWide', short: '0,5×', caption: 'Ultra gran angular' };
+      return { camera, kind: 'ultraWide', short: language === 'es' ? '0,5×' : '0.5×', caption: t.ultraWide };
     case 'wide':
-      return { camera, kind: 'wide', short: '1×', caption: 'Principal' };
+      return { camera, kind: 'wide', short: '1×', caption: t.wide };
     case 'telephoto':
-      return { camera, kind: 'telephoto', short: 'Tele', caption: 'Teleobjetivo' };
+      return { camera, kind: 'telephoto', short: 'Tele', caption: t.telephoto };
     case 'front':
-      return { camera, kind: 'front', short: '', caption: 'Frontal' };
+      return { camera, kind: 'front', short: '', caption: t.front };
     case 'external':
       return { camera, kind: 'external', short: 'USB', caption: camera.name };
     default:
-      return { camera, kind: 'auto', short: 'Auto', caption: 'Cambia de lente sola' };
+      return { camera, kind: 'auto', short: 'Auto', caption: t.autoLens };
   }
 }
 
@@ -50,14 +52,14 @@ function describe(camera: Camera): LensOption {
  * capable one is shown as "Auto" (they all switch lenses by themselves), unless another one is
  * the saved choice.
  */
-export function lensOptions(cameras: Camera[], selectedId: string | null): LensOption[] {
+export function lensOptions(cameras: Camera[], selectedId: string | null, t: Copy, language: string): LensOption[] {
   const autos = cameras.filter((c) => AUTO_PREFERENCE.includes(lensOf(c)));
   const bestAuto = [...autos].sort(
     (a, b) => AUTO_PREFERENCE.indexOf(lensOf(a)) - AUTO_PREFERENCE.indexOf(lensOf(b)),
   )[0];
   return cameras
     .filter((c) => !AUTO_PREFERENCE.includes(lensOf(c)) || c === bestAuto || c.id === selectedId)
-    .map(describe)
+    .map((camera) => describe(camera, t, language))
     .sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
 }
 

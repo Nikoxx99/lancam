@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LanCam: use your iPhone as a 1080p60 webcam for Windows over Wi-Fi</title>
-<meta name="description" content="Turn your iPhone into a low-latency 1080p 60 fps webcam and microphone for your Windows PC over local Wi-Fi. Pick any lens and any mic. Free and open source.">
+<title>iPhone webcam for OBS Studio on Windows | LanCam</title>
+<meta name="description" content="Use your iPhone as a webcam and microphone in OBS Studio over Wi-Fi. Download the Windows x64 plugin and set up video calls with OBS Virtual Camera.">
 <link rel="canonical" href="https://nikoxx99.github.io/lancam/">
 <link rel="alternate" hreflang="en" href="https://nikoxx99.github.io/lancam/">
 <link rel="alternate" hreflang="es" href="https://nikoxx99.github.io/lancam/es/">
@@ -13,58 +13,91 @@
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="LanCam">
-<meta property="og:title" content="LanCam: use your iPhone as a 1080p60 webcam for Windows over Wi-Fi">
-<meta property="og:description" content="Turn your iPhone into a low-latency 1080p 60 fps webcam and microphone for your Windows PC over local Wi-Fi. Pick any lens and any mic. Free and open source.">
+<meta property="og:title" content="iPhone webcam for OBS Studio on Windows | LanCam">
+<meta property="og:description" content="Use your iPhone as a webcam and microphone in OBS Studio over Wi-Fi. Download the Windows x64 plugin and set up video calls with OBS Virtual Camera.">
 <meta property="og:url" content="https://nikoxx99.github.io/lancam/">
 <meta property="og:image" content="https://nikoxx99.github.io/lancam/og.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="LanCam logo: Your iPhone is the best webcam you already own.">
+<meta property="og:image:alt" content="LanCam for iPhone, Windows and OBS Studio">
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="es_CO">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="LanCam: use your iPhone as a 1080p60 webcam for Windows over Wi-Fi">
-<meta name="twitter:description" content="Turn your iPhone into a low-latency 1080p 60 fps webcam and microphone for your Windows PC over local Wi-Fi. Pick any lens and any mic. Free and open source.">
+<meta name="twitter:title" content="iPhone webcam for OBS Studio on Windows | LanCam">
+<meta name="twitter:description" content="Use your iPhone as a webcam and microphone in OBS Studio over Wi-Fi. Download the Windows x64 plugin and set up video calls with OBS Virtual Camera.">
 <meta name="twitter:image" content="https://nikoxx99.github.io/lancam/og.png">
+<meta name="twitter:image:alt" content="LanCam for iPhone, Windows and OBS Studio">
+<link rel="help" href="https://github.com/Nikoxx99/lancam/blob/main/README.md">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="site.css?v=120f1c066c">
+<link rel="stylesheet" href="site.css?v=3c66c5c45b">
 <script type="application/ld+json">
 {
  "@context": "https://schema.org",
  "@graph": [
   {
-   "@type": "SoftwareApplication",
-   "name": "LanCam",
+   "@type": "WebPage",
+   "@id": "https://nikoxx99.github.io/lancam/",
+   "name": "iPhone webcam for OBS Studio on Windows | LanCam",
    "url": "https://nikoxx99.github.io/lancam/",
-   "description": "Turn your iPhone into a low-latency 1080p 60 fps webcam and microphone for your Windows PC over local Wi-Fi. Pick any lens and any mic. Free and open source.",
-   "applicationCategory": "MultimediaApplication",
-   "applicationSubCategory": "Webcam",
-   "operatingSystem": "iOS 17+, Windows 10, Windows 11",
+   "description": "Use your iPhone as a webcam and microphone in OBS Studio over Wi-Fi. Download the Windows x64 plugin and set up video calls with OBS Virtual Camera.",
    "inLanguage": "en",
    "image": "https://nikoxx99.github.io/lancam/og.png",
-   "license": "https://opensource.org/licenses/MIT",
+   "about": [
+    {
+     "@id": "https://nikoxx99.github.io/lancam/#ios"
+    },
+    {
+     "@id": "https://nikoxx99.github.io/lancam/#plugin"
+    }
+   ],
+   "hasPart": {
+    "@id": "https://nikoxx99.github.io/lancam/#setup"
+   }
+  },
+  {
+   "@type": "SoftwareApplication",
+   "applicationCategory": "MultimediaApplication",
+   "license": "https://github.com/Nikoxx99/lancam/blob/main/LICENSE",
    "isAccessibleForFree": true,
    "offers": {
     "@type": "Offer",
     "price": "0",
     "priceCurrency": "USD"
    },
-   "featureList": [
-    "1080p 60 fps video",
-    "Hardware H.264 encoding with low-latency rate control",
-    "Camera lens selector",
-    "Microphone selector",
-    "Uncompressed 48 kHz audio",
-    "Automatic discovery with Bonjour",
-    "Windows virtual camera"
+   "@id": "https://nikoxx99.github.io/lancam/#ios",
+   "name": "LanCam",
+   "operatingSystem": "iOS 17+",
+   "softwareVersion": "0.3.0",
+   "inLanguage": [
+    "en",
+    "es"
    ],
-   "author": {
-    "@type": "Person",
-    "name": "Nicolas Echeverry",
-    "url": "https://github.com/Nikoxx99"
-   }
+   "image": "https://nikoxx99.github.io/lancam/icon-512.png",
+   "url": "https://nikoxx99.github.io/lancam/#ios"
+  },
+  {
+   "@type": "SoftwareApplication",
+   "applicationCategory": "MultimediaApplication",
+   "license": "https://github.com/Nikoxx99/lancam/blob/main/LICENSE",
+   "isAccessibleForFree": true,
+   "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+   },
+   "@id": "https://nikoxx99.github.io/lancam/#plugin",
+   "name": "LanCam for OBS Studio",
+   "operatingSystem": "Windows x64",
+   "softwareRequirements": "OBS Studio 32+",
+   "softwareVersion": "0.2.0",
+   "downloadUrl": [
+    "https://github.com/Nikoxx99/lancam/releases/download/obs-v0.2.0/lancam-obs-windows-x64.exe",
+    "https://github.com/Nikoxx99/lancam/releases/download/obs-v0.2.0/lancam-obs-windows-x64.zip"
+   ],
+   "releaseNotes": "https://github.com/Nikoxx99/lancam/releases/tag/obs-v0.2.0",
+   "url": "https://github.com/Nikoxx99/lancam/releases/tag/obs-v0.2.0"
   },
   {
    "@type": "SoftwareSourceCode",
@@ -76,82 +109,39 @@
     "C",
     "Python"
    ],
-   "license": "https://opensource.org/licenses/MIT"
+   "license": "https://github.com/Nikoxx99/lancam/blob/main/LICENSE",
+   "targetProduct": [
+    {
+     "@id": "https://nikoxx99.github.io/lancam/#ios"
+    },
+    {
+     "@id": "https://nikoxx99.github.io/lancam/#plugin"
+    }
+   ]
   },
   {
-   "@type": "FAQPage",
-   "mainEntity": [
+   "@type": "HowTo",
+   "@id": "https://nikoxx99.github.io/lancam/#setup",
+   "name": "Set up LanCam in OBS Studio",
+   "inLanguage": "en",
+   "step": [
     {
-     "@type": "Question",
-     "name": "What is LanCam?",
-     "acceptedAnswer": {
-      "@type": "Answer",
-      "text": "LanCam is a free, open-source app that turns an iPhone into a wireless webcam and microphone for Windows. The iPhone app captures and encodes the video in hardware and sends it over your local Wi-Fi; a plugin for OBS Studio receives it, and OBS's virtual camera makes it a webcam that any app can use."
-     }
+     "@type": "HowToStep",
+     "name": "Install the plugin",
+     "text": "Close OBS Studio 32+ on Windows x64. Check the unsigned LanCam 0.2.0 installer against the release SHA-256, then run it. For the ZIP, extract the files and run install.ps1.",
+     "url": "https://nikoxx99.github.io/lancam/#plugin"
     },
     {
-     "@type": "Question",
-     "name": "Is LanCam free?",
-     "acceptedAnswer": {
-      "@type": "Answer",
-      "text": "Yes. It is open source under the MIT license, with no ads, watermarks or resolution limits."
-     }
+     "@type": "HowToStep",
+     "name": "Prepare your iPhone",
+     "text": "On iOS 17 or later, install LanCam 0.3.0 through TestFlight with an invitation or build it from source. Allow camera, microphone and local network access. English is the default. Tap the connection status to switch to Spanish.",
+     "url": "https://nikoxx99.github.io/lancam/#ios"
     },
     {
-     "@type": "Question",
-     "name": "Do I need a Mac to install it?",
-     "acceptedAnswer": {
-      "@type": "Answer",
-      "text": "No. The iPhone app is built in the cloud with Expo EAS from Windows. Installing it on your own iPhone requires an Apple Developer account."
-     }
-    },
-    {
-     "@type": "Question",
-     "name": "Is it on the App Store?",
-     "acceptedAnswer": {
-      "@type": "Answer",
-      "text": "Not yet. LanCam is in early development; for now you build and install the app yourself."
-     }
-    },
-    {
-     "@type": "Question",
-     "name": "Which resolutions and frame rates does it support?",
-     "acceptedAnswer": {
-      "@type": "Answer",
-      "text": "720p at 30 fps, 1080p at 30 fps and 1080p at 60 fps, depending on the camera you pick."
-     }
-    },
-    {
-     "@type": "Question",
-     "name": "How is it different from DroidCam, EpocCam or Camo?",
-     "acceptedAnswer": {
-      "@type": "Answer",
-      "text": "LanCam is open source, built only for the local network and tuned for latency: hardware H.264 without B-frames, uncompressed audio, and a sender that drops frames instead of building up delay. You can also pick any of the iPhone's lenses and microphones."
-     }
-    },
-    {
-     "@type": "Question",
-     "name": "Is this like Apple's Continuity Camera?",
-     "acceptedAnswer": {
-      "@type": "Answer",
-      "text": "Similar idea, different platform. Continuity Camera works with Macs; LanCam brings the iPhone-as-webcam experience to Windows PCs."
-     }
-    },
-    {
-     "@type": "Question",
-     "name": "Does it work over USB?",
-     "acceptedAnswer": {
-      "@type": "Answer",
-      "text": "Not yet. Today it works over Wi-Fi, with the iPhone and the PC on the same network. A wired PC and 5 GHz or 6 GHz Wi-Fi give the best results."
-     }
-    },
-    {
-     "@type": "Question",
-     "name": "Which apps can use it?",
-     "acceptedAnswer": {
-      "@type": "Answer",
-      "text": "Any Windows app that lets you choose a webcam: Zoom, Google Meet, Microsoft Teams, Discord, OBS Studio, Slack and browsers."
-     }
+     "@type": "HowToStep",
+     "name": "Add the source",
+     "text": "Keep LanCam open on the same trusted network as your PC. The stream is unencrypted. Reopen OBS and choose Sources → + → iPhone (LanCam). Select your phone and check the preview and the audio meter.",
+     "url": "https://nikoxx99.github.io/lancam/#connect"
     }
    ]
   }
@@ -159,30 +149,34 @@
 }
 </script>
 </head>
-<body>
+<body id="top">
+<a href="#content" class="skip">Skip to content</a>
 <header class="nav">
   <div class="wrap">
-    <a class="brand" href="https://nikoxx99.github.io/lancam/"><img src="favicon.svg" alt="" width="28" height="28">LanCam</a>
+    <a class="brand" href="#top"><img src="favicon.svg" alt="" width="28" height="28">LanCam</a>
     <nav class="nav-links">
       <a class="hide-sm" href="#how">How it works</a>
       <a class="hide-sm" href="#setup">Set up</a>
-      <a class="hide-sm" href="#faq">FAQ</a>
-      <a href="https://nikoxx99.github.io/lancam/es/" hreflang="es" lang="es">Español</a>
+      <a class="hide-sm" href="#faq">Troubleshooting</a>
+      <a href="es/" hreflang="es" lang="es">Español</a>
       <a class="gh" href="https://github.com/Nikoxx99/lancam" aria-label="GitHub">GitHub</a>
     </nav>
   </div>
 </header>
 
-<main>
+<main id="content">
   <section class="hero">
     <div class="wrap">
-      <h1>Your iPhone is the best webcam you already own.</h1>
-      <p class="lede">LanCam streams its camera and microphone to your Windows PC over Wi-Fi in 1080p at 60 fps, with almost no delay. Free and open source.</p>
+      <h1>Use your iPhone as a webcam for Windows</h1>
+      <p class="lede">The LanCam iPhone app sends video and audio to OBS Studio over Wi-Fi. Stream in 1080p at up to 60 fps on supported cameras.</p>
       <div class="actions">
-        <a class="btn btn-primary" href="https://github.com/Nikoxx99/lancam"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>Get it on GitHub</a>
-        <a class="btn btn-secondary" href="#how">How it works</a>
+        <a class="btn btn-primary" href="https://github.com/Nikoxx99/lancam/releases/download/obs-v0.2.0/lancam-obs-windows-x64.exe" aria-describedby="download-info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Download OBS plugin</a>
+        <a class="btn btn-secondary" href="#setup">Setup guide</a>
       </div>
-      <div class="stage" role="img" aria-label="LanCam streams its camera and microphone to your Windows PC over Wi-Fi in 1080p at 60 fps, with almost no delay. Free and open source.">
+      <p class="download" id="download-info">Windows x64 · OBS Studio 32+ · Unsigned EXE<br>
+        <a href="https://github.com/Nikoxx99/lancam/releases/tag/obs-v0.2.0">v0.2.0 · Release notes and SHA-256</a> · <a href="https://github.com/Nikoxx99/lancam/releases/download/obs-v0.2.0/lancam-obs-windows-x64.zip">ZIP</a>
+      </p>
+      <div class="stage" aria-hidden="true">
         <div class="phone landscape"><div class="screen scene"><span class="pill"><i></i>Live</span><div class="plant"></div><div class="lamp"></div><div class="person"></div></div></div>
         <div class="link" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
         <div class="monitor">
@@ -195,13 +189,12 @@
 
   <section class="chapter" id="how">
     <div class="wrap">
-      <div class="copy"><h2>Every lens, one tap.</h2><p>Ultra wide to show the whole room, telephoto for a tight shot, the front camera to see yourself while you talk. Switch in the middle of a call without dropping it.</p></div>
+      <div class="copy"><h2>Frame the room or fill the screen</h2><p>Switch to the ultra wide lens for a group shot or move in with the telephoto lens. LanCam shows the cameras available on your iPhone.</p></div>
       <div class="figure">
         <div class="phone portrait" aria-hidden="true">
           <div class="app-preview scene"><div class="zoom"><div class="plant"></div><div class="lamp"></div><div class="person"></div></div><span class="pill"><i></i>Live</span></div>
           <div class="ui-label">Connected to your PC</div>
           <div class="ui-address">192.168.1.20</div>
-          <div class="ui-caption">60 fps · 15.8 Mbps</div>
           <div class="ui-label">Camera</div>
           <div class="chips cycle"><span class="chip">Main</span><span class="chip">Ultra wide</span><span class="chip">Telephoto</span></div>
           <div class="ui-button">Pause</div>
@@ -212,7 +205,7 @@
 
   <section class="chapter flip">
     <div class="wrap">
-      <div class="copy"><h2>The right mic for the moment.</h2><p>The iPhone&#x27;s bottom, front or back mic, your AirPods or a wired headset. Your voice reaches the PC uncompressed, so it sounds like you, not like a call.</p></div>
+      <div class="copy"><h2>Bring your voice into the mix</h2><p>Choose the iPhone mic or a connected headset. The audio appears in the OBS mixer alongside your other sources, ready for recording or streaming.</p></div>
       <div class="figure">
         <div class="pipeline" aria-hidden="true">
           <div class="ui-label">Microphone</div>
@@ -225,50 +218,50 @@
 
   <section class="chapter">
     <div class="wrap">
-      <div class="copy"><h2>Obsessed with latency.</h2><p>Frames go from the sensor to the hardware encoder without a single copy. When the Wi-Fi chokes, LanCam drops frames instead of falling behind, so the call always shows the present.</p></div>
+      <div class="copy"><h2>Keep up with the action</h2><p>The iPhone encodes video in hardware. When Wi-Fi slows down, LanCam drops late frames and lowers the bitrate to keep the live view close to real time.</p></div>
       <div class="figure">
         <div class="pipeline">
-          <div class="track" aria-hidden="true"><div class="node"><b>1</b>Sensor</div><div class="node"><b>2</b>Encoder</div><div class="node"><b>3</b>Wi-Fi</div><div class="node"><b>4</b>Decoder</div><div class="node"><b>5</b>Webcam</div><span class="frame-dot"></span></div>
-          <div class="stats"><div class="stat"><strong>1080p60</strong><span>H.264 hardware encoding</span></div><div class="stat"><strong>~5 ms</strong><span>on the PC, packet to webcam</span></div><div class="stat"><strong>0 ms</strong><span>audio codec delay: raw 48 kHz PCM</span></div></div>
+          <div class="track" aria-hidden="true"><div class="node"><b>1</b>iPhone</div><div class="node"><b>2</b>H.264</div><div class="node"><b>3</b>Wi-Fi</div><div class="node"><b>4</b>OBS</div><div class="node"><b>5</b>PC</div><span class="frame-dot"></span></div>
+          <div class="stats"><div class="stat"><strong>H.264</strong><span>Hardware encoding</span></div><div class="stat"><strong>16:9</strong><span>Landscape video</span></div><div class="stat"><strong>48 kHz</strong><span>Mono PCM audio</span></div></div>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="chapter flip">
+  <section class="chapter flip" id="virtual-camera">
     <div class="wrap">
-      <div class="copy"><h2>Works wherever a webcam does.</h2><p>LanCam is a source in OBS, and OBS&#x27;s virtual camera takes it to Zoom, Google Meet, Teams and Discord like any other webcam.</p></div>
-      <div class="figure"><div class="apps"><span class="on">Zoom</span><span>Google Meet</span><span>Microsoft Teams</span><span>Discord</span><span>OBS Studio</span><span>Slack</span></div></div>
+      <div class="copy">
+        <h2>Take your OBS scene into a call</h2>
+        <p>Click Start Virtual Camera in OBS, then choose OBS Virtual Camera in your meeting app. It carries video only. Keep your PC microphone or route the iPhone audio separately.</p>
+        <a href="#calls">Use the iPhone mic in calls</a>
+      </div>
+      <div class="figure"><div class="apps"><span>Zoom</span><span>Google Meet</span><span>Microsoft Teams</span><span>Discord</span><span>OBS Studio</span><span>Slack</span></div></div>
     </div>
   </section>
 
   <section class="section" id="setup">
     <div class="wrap">
-      <h2>Set up in three steps</h2>
-      <div class="steps"><div class="step"><h3>Prepare the PC</h3><p>Install OBS Studio and the LanCam plugin, no admin rights needed. Add VB-CABLE to use the iPhone mic in other apps.</p><pre><code>winget install OBSProject.OBSStudio
-irm https://raw.githubusercontent.com/Nikoxx99/lancam/main/obs-plugin/scripts/get.ps1 | iex</code></pre></div><div class="step"><h3>Install the iPhone app</h3><p>Built in the cloud with Expo EAS, so you don&#x27;t need a Mac. Requires iOS 17 or later.</p><pre><code>cd app
-pnpm install
-pnpm dlx eas-cli build -p ios --profile preview</code></pre></div><div class="step"><h3>Connect</h3><p>Open LanCam on the iPhone and add the iPhone (LanCam) source in OBS. It finds the phone on your Wi-Fi by itself.</p><pre><code>OBS &gt; Sources &gt; + &gt; iPhone (LanCam)
-OBS &gt; Start Virtual Camera</code></pre></div></div>
+      <h2>Set up LanCam in OBS Studio</h2>
+      <ol class="steps"><li class="step" id="plugin"><h3>Install the plugin</h3><p>Close OBS Studio 32+ on Windows x64. Check the unsigned LanCam 0.2.0 installer against the release SHA-256, then run it. For the ZIP, extract the files and run install.ps1.</p><div><a href="https://github.com/Nikoxx99/lancam/releases/download/obs-v0.2.0/lancam-obs-windows-x64.exe">EXE</a> · <a href="https://github.com/Nikoxx99/lancam/releases/download/obs-v0.2.0/lancam-obs-windows-x64.zip">ZIP</a> · <a href="https://github.com/Nikoxx99/lancam/releases/tag/obs-v0.2.0">SHA-256</a></div></li><li class="step" id="ios"><h3>Prepare your iPhone</h3><p>On iOS 17 or later, install LanCam 0.3.0 through TestFlight with an invitation or build it from source. Allow camera, microphone and local network access. English is the default. Tap the connection status to switch to Spanish.</p><div><a href="https://github.com/Nikoxx99/lancam/blob/main/README.md#build-the-iphone-app">iPhone build guide</a></div></li><li class="step" id="connect"><h3>Add the source</h3><p>Keep LanCam open on the same trusted network as your PC. The stream is unencrypted. Reopen OBS and choose Sources → + → iPhone (LanCam). Select your phone and check the preview and the audio meter.</p><div><a href="#discovery">OBS can’t find my iPhone</a></div></li></ol>
     </div>
   </section>
 
   <section class="section" id="faq">
     <div class="wrap">
-      <h2>Questions</h2>
-      <div class="faq"><details><summary>What is LanCam?</summary><p>LanCam is a free, open-source app that turns an iPhone into a wireless webcam and microphone for Windows. The iPhone app captures and encodes the video in hardware and sends it over your local Wi-Fi; a plugin for OBS Studio receives it, and OBS&#x27;s virtual camera makes it a webcam that any app can use.</p></details><details><summary>Is LanCam free?</summary><p>Yes. It is open source under the MIT license, with no ads, watermarks or resolution limits.</p></details><details><summary>Do I need a Mac to install it?</summary><p>No. The iPhone app is built in the cloud with Expo EAS from Windows. Installing it on your own iPhone requires an Apple Developer account.</p></details><details><summary>Is it on the App Store?</summary><p>Not yet. LanCam is in early development; for now you build and install the app yourself.</p></details><details><summary>Which resolutions and frame rates does it support?</summary><p>720p at 30 fps, 1080p at 30 fps and 1080p at 60 fps, depending on the camera you pick.</p></details><details><summary>How is it different from DroidCam, EpocCam or Camo?</summary><p>LanCam is open source, built only for the local network and tuned for latency: hardware H.264 without B-frames, uncompressed audio, and a sender that drops frames instead of building up delay. You can also pick any of the iPhone&#x27;s lenses and microphones.</p></details><details><summary>Is this like Apple&#x27;s Continuity Camera?</summary><p>Similar idea, different platform. Continuity Camera works with Macs; LanCam brings the iPhone-as-webcam experience to Windows PCs.</p></details><details><summary>Does it work over USB?</summary><p>Not yet. Today it works over Wi-Fi, with the iPhone and the PC on the same network. A wired PC and 5 GHz or 6 GHz Wi-Fi give the best results.</p></details><details><summary>Which apps can use it?</summary><p>Any Windows app that lets you choose a webcam: Zoom, Google Meet, Microsoft Teams, Discord, OBS Studio, Slack and browsers.</p></details></div>
+      <h2>Connection and audio troubleshooting</h2>
+      <div class="faq"><details><summary>OBS can’t find my iPhone</summary><p id="discovery">In the source properties, click Search for iPhones. If Bonjour discovery fails, tap the status in LanCam and enter the address under iPhone IP in OBS. Use TCP port 8547. Guest Wi-Fi may block connections between devices even with a manual IP.</p></details><details><summary>I see video but hear no audio in OBS</summary><p id="audio">Enable Use the iPhone microphone in the source properties, check the microphone permission on the iPhone and unmute the source in the OBS mixer. Speak and watch the meter before recording.</p></details><details><summary>I want to use my iPhone mic in a call</summary><p id="calls">With VB-CABLE installed, open Settings → Audio in OBS and set Monitoring Device to CABLE Input. In Advanced Audio Properties, set LanCam to Monitoring Enabled (Monitor and Output in older versions). Choose CABLE Output as the microphone in Zoom, Google Meet, Teams or Discord.</p></details><details><summary>Video stutters or 60 fps is unavailable</summary><p id="quality">Try 1080p at 30 fps for calls or 720p at 30 fps to reduce network use. 1080p at 60 fps depends on the lens. For a steadier connection, connect the PC by Ethernet and use 5 GHz Wi-Fi on the iPhone.</p></details><details><summary>The source is missing after installation</summary><p id="install">Close OBS completely, check that you have OBS Studio 32 or later for Windows x64 and run the installer again. In PowerShell, run Get-FileHash .\lancam-obs-windows-x64.exe in the download folder before installing. Compare the hash with the one on GitHub.</p></details></div>
     </div>
   </section>
 </main>
 
 <footer>
   <div class="wrap">
-    <span>LanCam · Open source under the MIT license.</span>
-    <nav>
-      <a href="https://github.com/Nikoxx99/lancam">GitHub</a>
+    <span>LanCam · Free and open source under the MIT license.</span>
+    <nav aria-label="Resources">
+      <a href="https://github.com/Nikoxx99/lancam/blob/main/README.md">GitHub</a>
       <a href="https://github.com/Nikoxx99/lancam/blob/main/docs/protocol.md">Protocol</a>
-      <a href="https://nikoxx99.github.io/lancam/llms.txt">llms.txt</a>
-      <a href="https://nikoxx99.github.io/lancam/es/" hreflang="es">Español</a>
+      <a href="llms.txt">llms.txt</a>
+      <a href="es/" hreflang="es" lang="es">Español</a>
     </nav>
   </div>
 </footer>

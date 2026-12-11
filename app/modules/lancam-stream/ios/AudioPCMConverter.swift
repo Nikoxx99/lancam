@@ -17,22 +17,47 @@ final class AudioPCMConverter {
   private var inFormat: AVAudioFormat?
   private var converter: AVAudioConverter?
 
-  func convert(_ sample: CMSampleBuffer) -> Data? {
+  // Scratch storage belongs exclusively to audioQueue and never holds an extra chunk in flight.
+  private var inputBuffer: AVAudioPCMBuffer?
+  private var outputBuffer: AVAudioPCMBuffer?
+
+  func convert(_ sample: CMSampleBuffer, pts: UInt64) -> Data? {
     guard
       let description = CMSampleBufferGetFormatDescription(sample),
       let asbdPointer = CMAudioFormatDescriptionGetStreamBasicDescription(description)
     else { return nil }
 
     var asbd = asbdPointer.pointee
+    let frames = AVAudioFrameCount(CMSampleBufferGetNumSamples(sample))
+    guard frames > 0 else { return nil }
+    // A single mono channel is already interleaved on the wire regardless of its layout flag.
+    if asbd.mFormatID == kAudioFormatLinearPCM, asbd.mSampleRate == Double(Self.sampleRate),
+      asbd.mChannelsPerFrame == 1, asbd.mBitsPerChannel == 16, asbd.mBytesPerFrame == 2,
+      asbd.mFormatFlags & kAudioFormatFlagIsSignedInteger != 0,
+      asbd.mFormatFlags & (kAudioFormatFlagIsBigEndian | kAudioFormatFlagIsFloat) == 0,
+      let block = CMSampleBufferGetDataBuffer(sample), CMBlockBufferGetDataLength(block) == Int(frames) * 2
+    {
+      if converter != nil { reset() }
+      return StreamPacket.make(.audio, pts: pts, length: Int(frames) * 2) { bytes in
+        guard let base = bytes.baseAddress else { return false }
+        return CMBlockBufferCopyDataBytes(block, atOffset: 0, dataLength: bytes.count, destination: base) == noErr
+      }
+    }
+    guard asbd.mSampleRate > 0 else { return nil }
     if inFormat == nil || !Self.same(inFormat!.streamDescription.pointee, asbd) {
-      guard let format = AVAudioFormat(streamDescription: &asbd) else { return nil }
+      reset()
+      guard let format = AVAudioFormat(streamDescription: &asbd),
+        let resampler = AVAudioConverter(from: format, to: outFormat)
+      else { return nil }
       inFormat = format
-      converter = AVAudioConverter(from: format, to: outFormat)
+      converter = resampler
     }
     guard let inFormat, let converter else { return nil }
 
-    let frames = AVAudioFrameCount(CMSampleBufferGetNumSamples(sample))
-    guard frames > 0, let input = AVAudioPCMBuffer(pcmFormat: inFormat, frameCapacity: frames) else { return nil }
+    if (inputBuffer?.frameCapacity ?? 0) < frames {
+      inputBuffer = AVAudioPCMBuffer(pcmFormat: inFormat, frameCapacity: frames)
+    }
+    guard let input = inputBuffer else { return nil }
     input.frameLength = frames
     let status = CMSampleBufferCopyPCMDataIntoAudioBufferList(
       sample, at: 0, frameCount: Int32(frames), into: input.mutableAudioBufferList
@@ -40,7 +65,11 @@ final class AudioPCMConverter {
     guard status == noErr else { return nil }
 
     let capacity = AVAudioFrameCount(Double(frames) * outFormat.sampleRate / inFormat.sampleRate) + 64
-    guard let output = AVAudioPCMBuffer(pcmFormat: outFormat, frameCapacity: capacity) else { return nil }
+    if (outputBuffer?.frameCapacity ?? 0) < capacity {
+      outputBuffer = AVAudioPCMBuffer(pcmFormat: outFormat, frameCapacity: capacity)
+    }
+    guard let output = outputBuffer else { return nil }
+    output.frameLength = 0
 
     var consumed = false
     var error: NSError?
@@ -54,13 +83,23 @@ final class AudioPCMConverter {
       inputStatus.pointee = .haveData
       return input
     }
-    guard error == nil, output.frameLength > 0, let channel = output.int16ChannelData else { return nil }
-    return Data(bytes: channel[0], count: Int(output.frameLength) * MemoryLayout<Int16>.size * Self.channels)
+    if error != nil {
+      reset()
+      return nil
+    }
+    guard output.frameLength > 0, let channel = output.int16ChannelData else { return nil }
+    let length = Int(output.frameLength) * MemoryLayout<Int16>.size * Self.channels
+    return StreamPacket.make(.audio, pts: pts, length: length) { bytes in
+      bytes.copyMemory(from: UnsafeRawBufferPointer(start: channel[0], count: length))
+      return true
+    }
   }
 
   func reset() {
     inFormat = nil
     converter = nil
+    inputBuffer = nil
+    outputBuffer = nil
   }
 
   private static func same(_ a: AudioStreamBasicDescription, _ b: AudioStreamBasicDescription) -> Bool {

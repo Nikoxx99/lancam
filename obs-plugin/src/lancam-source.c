@@ -21,6 +21,8 @@
 #include <util/platform.h>
 
 #include <libavcodec/avcodec.h>
+#include <libavutil/buffer.h>
+#include <libavutil/cpu.h>
 #include <libavutil/frame.h>
 #include <libavutil/pixfmt.h>
 
@@ -41,15 +43,15 @@
 #define DEFAULT_PORT 8547
 #define MAX_QUEUED_FRAMES 6
 #define CONNECT_TIMEOUT_MS 3000
-#define RECV_TIMEOUT_MS 5000 /* the phone sends audio every ~20 ms: silence means a dead link */
+#define RECV_TIMEOUT_MS 1500 /* even without audio this allows 45 missing frames at 30 fps */
+#define QUICK_RETRY_MS 250
 #define RETRY_MS 1000
 #define KEYFRAME_REQUEST_GAP_NS 300000000ULL
 #define OFFSET_WINDOW_NS 4000000000ULL
 #define STATS_PERIOD_NS 10000000000ULL
 
 struct packet {
-	uint8_t *data; /* bmalloc'd, with AV_INPUT_BUFFER_PADDING_SIZE zeroed bytes at the end */
-	size_t size;
+	AVBufferRef *buf; /* ownership moves from recv to the queue, then into AVPacket */
 	uint64_t ts;     /* OBS clock, ns */
 	uint64_t pts_us; /* phone capture time, unix µs */
 };
@@ -64,6 +66,9 @@ struct lancam {
 	volatile bool audio;
 	bool close_when_hidden;
 	bool shown;
+	PTP_WORK refresh;
+	HANDLE closing;
+	volatile LONG refreshing;
 
 	/* worker */
 	HANDLE net_thread;
@@ -78,10 +83,9 @@ struct lancam {
 	/* decode queue */
 	CRITICAL_SECTION qlock;
 	CONDITION_VARIABLE qcond;
-	struct packet queue[MAX_QUEUED_FRAMES + 1];
+	struct packet queue[MAX_QUEUED_FRAMES];
 	size_t qhead, qcount;
-	bool reset_decoder;
-	volatile LONG waiting_keyframe;
+	bool reset_decoder, clear_video, waiting_keyframe;
 
 	/* phone clock -> OBS clock */
 	bool offset_valid;
@@ -167,34 +171,29 @@ static uint64_t map_timestamp(struct lancam *s, uint64_t pts_us)
 
 static void request_keyframe(struct lancam *s)
 {
-	uint64_t now = os_gettime_ns();
-	if (now - s->last_keyframe_request < KEYFRAME_REQUEST_GAP_NS)
-		return; /* the phone needs a moment to answer */
-	s->last_keyframe_request = now;
-
 	uint8_t msg[HEADER_SIZE] = {MAGIC >> 8, MAGIC & 0xff, MSG_REQUEST_KEYFRAME};
 	AcquireSRWLockExclusive(&s->sock_lock);
-	if (s->sock != INVALID_SOCKET)
-		send(s->sock, (const char *)msg, HEADER_SIZE, 0);
+	uint64_t now = os_gettime_ns();
+	if (s->sock != INVALID_SOCKET && !s->stopping &&
+	    (!s->last_keyframe_request || now - s->last_keyframe_request >= KEYFRAME_REQUEST_GAP_NS)) {
+		s->last_keyframe_request = now;
+		/* A truncated control header would corrupt all subsequent requests. */
+		if (send(s->sock, (const char *)msg, HEADER_SIZE, 0) != HEADER_SIZE)
+			shutdown(s->sock, SD_BOTH);
+	}
 	ReleaseSRWLockExclusive(&s->sock_lock);
 }
 
 /* ------------------------------------------------------------------------- */
 /* decode thread */
 
-static void free_packet(struct packet *p)
-{
-	bfree(p->data);
-	p->data = NULL;
-}
-
 /* Called with qlock held. Returns how many packets were dropped. */
 static long drain_queue(struct lancam *s)
 {
 	long dropped = 0;
 	while (s->qcount) {
-		free_packet(&s->queue[s->qhead]);
-		s->qhead = (s->qhead + 1) % (MAX_QUEUED_FRAMES + 1);
+		av_buffer_unref(&s->queue[s->qhead].buf);
+		s->qhead = (s->qhead + 1) % MAX_QUEUED_FRAMES;
 		s->qcount--;
 		dropped++;
 	}
@@ -212,7 +211,9 @@ static AVCodecContext *make_decoder(void)
 	/* Slice threads decode one frame on several cores without the one-frame-per-thread delay
 	 * of frame threading. LOW_DELAY + FAST skip reorder buffering: the phone sends no B-frames. */
 	ctx->thread_type = FF_THREAD_SLICE;
-	ctx->thread_count = 0;
+	/* Limit concurrent slice jobs on high-core-count hosts; single-slice frames need no extra jobs. */
+	int cpus = av_cpu_count();
+	ctx->thread_count = cpus > 8 ? 8 : cpus;
 	ctx->flags |= AV_CODEC_FLAG_LOW_DELAY;
 	ctx->flags2 |= AV_CODEC_FLAG2_FAST;
 	if (avcodec_open2(ctx, codec, NULL) < 0) {
@@ -268,8 +269,23 @@ static void output_frame(struct lancam *s, const AVFrame *frame, const struct pa
 			InterlockedIncrement(&s->latency_samples);
 		}
 	}
-	s->width = frame->width;
-	s->height = frame->height;
+}
+
+/* qlock serializes resets with packet admission. Never call into OBS or send while holding it. */
+static void reset_video_locked(struct lancam *s)
+{
+	InterlockedAdd(&s->frames_dropped, drain_queue(s));
+	s->waiting_keyframe = true;
+	s->reset_decoder = true;
+	WakeConditionVariable(&s->qcond);
+}
+
+static void reset_video(struct lancam *s, bool disconnected)
+{
+	EnterCriticalSection(&s->qlock);
+	reset_video_locked(s);
+	s->clear_video |= disconnected;
+	LeaveCriticalSection(&s->qlock);
 }
 
 static DWORD WINAPI decode_thread(LPVOID arg)
@@ -285,8 +301,6 @@ static DWORD WINAPI decode_thread(LPVOID arg)
 
 	for (;;) {
 		struct packet p = {0};
-		bool reset = false;
-
 		EnterCriticalSection(&s->qlock);
 		while (!s->qcount && !s->reset_decoder && !s->stopping)
 			SleepConditionVariableCS(&s->qcond, &s->qlock, INFINITE);
@@ -295,42 +309,51 @@ static DWORD WINAPI decode_thread(LPVOID arg)
 			break;
 		}
 		if (s->reset_decoder) {
+			bool clear = s->clear_video;
+			s->clear_video = false;
 			s->reset_decoder = false;
-			reset = true;
-		} else {
-			p = s->queue[s->qhead];
-			s->qhead = (s->qhead + 1) % (MAX_QUEUED_FRAMES + 1);
-			s->qcount--;
-		}
-		LeaveCriticalSection(&s->qlock);
-
-		if (reset) {
-			avcodec_free_context(&ctx);
-			ctx = make_decoder();
-			if (!ctx) {
-				set_status(s, "%s", T("Status.DecoderError"));
-				break;
-			}
+			LeaveCriticalSection(&s->qlock);
+			/* Clear on the output thread so an in-flight frame can't reappear after disconnect.
+			 * Every keyframe carries SPS/PPS, even after a format change. Keep the worker pool. */
+			if (clear)
+				obs_source_output_video(s->source, NULL);
+			avcodec_flush_buffers(ctx);
 			continue;
 		}
+		p = s->queue[s->qhead];
+		s->qhead = (s->qhead + 1) % MAX_QUEUED_FRAMES;
+		s->qcount--;
+		LeaveCriticalSection(&s->qlock);
 
-		pkt->data = p.data;
-		pkt->size = (int)p.size;
+		/* A refcounted packet lets avcodec_send_packet retain the wire data without copying it. */
+		pkt->buf = p.buf;
+		pkt->data = p.buf->data;
+		pkt->size = (int)(p.buf->size - AV_INPUT_BUFFER_PADDING_SIZE);
 		pkt->pts = (int64_t)p.ts;
 		int ret = avcodec_send_packet(ctx, pkt);
 		av_packet_unref(pkt);
-		if (ret < 0 && ret != AVERROR(EAGAIN)) {
-			/* Corrupt or missing reference: resync on the next keyframe. */
-			InterlockedExchange(&s->waiting_keyframe, 1);
-			request_keyframe(s);
-			free_packet(&p);
-			continue;
-		}
-		while (avcodec_receive_frame(ctx, frame) == 0) {
+		bool sent = ret == 0;
+		while (sent && (ret = avcodec_receive_frame(ctx, frame)) == 0) {
+			if (frame->decode_error_flags || (frame->flags & AV_FRAME_FLAG_CORRUPT)) {
+				av_frame_unref(frame);
+				ret = AVERROR_INVALIDDATA;
+				break;
+			}
 			output_frame(s, frame, &p);
 			av_frame_unref(frame);
 		}
-		free_packet(&p);
+		if (!sent || ret != AVERROR(EAGAIN)) {
+			/* Queued P-frames also depend on the damaged reference. A concurrent HELLO
+			 * already scheduled a flush and may have queued its replacement keyframe. */
+			EnterCriticalSection(&s->qlock);
+			InterlockedIncrement(&s->frames_dropped);
+			bool resync = !s->reset_decoder;
+			if (resync)
+				reset_video_locked(s);
+			LeaveCriticalSection(&s->qlock);
+			if (resync)
+				request_keyframe(s);
+		}
 	}
 
 done:
@@ -340,47 +363,23 @@ done:
 	return 0;
 }
 
-static void submit_video(struct lancam *s, uint8_t *data, size_t size, bool keyframe, uint64_t pts_us)
+static void submit_video(struct lancam *s, AVBufferRef *buf, bool keyframe, uint64_t pts_us)
 {
 	InterlockedIncrement(&s->frames_in);
-
-	if (s->waiting_keyframe) {
-		if (!keyframe) {
-			InterlockedIncrement(&s->frames_dropped);
-			bfree(data);
-			return;
-		}
-		InterlockedExchange(&s->waiting_keyframe, 0);
-	}
-
-	struct packet p = {data, size, map_timestamp(s, pts_us), pts_us};
-
+	struct packet p = {buf, map_timestamp(s, pts_us), pts_us};
 	EnterCriticalSection(&s->qlock);
-	if (s->qcount >= MAX_QUEUED_FRAMES) {
-		long dropped = drain_queue(s);
-		InterlockedAdd(&s->frames_dropped, dropped);
-		blog(LOG_INFO, "[lancam] Decoder behind: dropped %ld frames", dropped);
-		if (!keyframe) {
-			InterlockedExchange(&s->waiting_keyframe, 1);
-			InterlockedIncrement(&s->frames_dropped);
-			LeaveCriticalSection(&s->qlock);
-			bfree(data);
-			request_keyframe(s);
-			return;
-		}
+	if (s->qcount >= MAX_QUEUED_FRAMES)
+		reset_video_locked(s);
+	if (s->waiting_keyframe && !keyframe) {
+		LeaveCriticalSection(&s->qlock);
+		InterlockedIncrement(&s->frames_dropped);
+		av_buffer_unref(&buf);
+		request_keyframe(s); /* retry if the phone missed the previous request */
+		return;
 	}
-	s->queue[(s->qhead + s->qcount) % (MAX_QUEUED_FRAMES + 1)] = p;
+	s->waiting_keyframe = false;
+	s->queue[(s->qhead + s->qcount) % MAX_QUEUED_FRAMES] = p;
 	s->qcount++;
-	WakeConditionVariable(&s->qcond);
-	LeaveCriticalSection(&s->qlock);
-}
-
-static void reset_video(struct lancam *s)
-{
-	InterlockedExchange(&s->waiting_keyframe, 1);
-	EnterCriticalSection(&s->qlock);
-	drain_queue(s);
-	s->reset_decoder = true;
 	WakeConditionVariable(&s->qcond);
 	LeaveCriticalSection(&s->qlock);
 }
@@ -441,12 +440,13 @@ static SOCKET connect_to(struct lancam *s, const char *host, int port)
 
 	BOOL on = TRUE;
 	int rcvbuf = 4 * 1024 * 1024, sndbuf = 256 * 1024;
-	DWORD timeout = RECV_TIMEOUT_MS;
+	DWORD timeout = RECV_TIMEOUT_MS, send_timeout = QUICK_RETRY_MS;
 	setsockopt(sock, IPPROTO_TCP, TCP_NODELAY, (const char *)&on, sizeof(on));
 	setsockopt(sock, SOL_SOCKET, SO_RCVBUF, (const char *)&rcvbuf, sizeof(rcvbuf));
 	setsockopt(sock, SOL_SOCKET, SO_SNDBUF, (const char *)&sndbuf, sizeof(sndbuf));
 	setsockopt(sock, SOL_SOCKET, SO_KEEPALIVE, (const char *)&on, sizeof(on));
 	setsockopt(sock, SOL_SOCKET, SO_RCVTIMEO, (const char *)&timeout, sizeof(timeout));
+	setsockopt(sock, SOL_SOCKET, SO_SNDTIMEO, (const char *)&send_timeout, sizeof(send_timeout));
 	return sock;
 }
 
@@ -473,13 +473,9 @@ static uint64_t be64(const uint8_t *p)
 	return ((uint64_t)be32(p) << 32) | be32(p + 4);
 }
 
-static void handle_hello(struct lancam *s, const uint8_t *payload, size_t size)
+static void handle_hello(struct lancam *s, const char *json)
 {
-	char *json = bmalloc(size + 1);
-	memcpy(json, payload, size);
-	json[size] = 0;
 	obs_data_t *hello = obs_data_create_from_json(json);
-	bfree(json);
 	if (!hello)
 		return;
 
@@ -503,7 +499,7 @@ static void handle_hello(struct lancam *s, const uint8_t *payload, size_t size)
 	set_status(s, T("Status.Streaming"), s->device, s->width, s->height, s->fps);
 
 	/* After a HELLO the format may have changed: start over from the next keyframe. */
-	reset_video(s);
+	reset_video(s, false);
 	request_keyframe(s);
 }
 
@@ -536,7 +532,7 @@ static void log_stats(struct lancam *s)
 	s->stats_start = now;
 	char latency[64];
 	if (lat_n)
-		snprintf(latency, sizeof(latency), "~%lld ms", (long long)(lat_sum / lat_n / 1000));
+		snprintf(latency, sizeof(latency), "~%.2f ms", (double)lat_sum / lat_n / 1000.0);
 	else /* the phone's clock is ahead of the PC's: capture-to-display time can't be measured */
 		snprintf(latency, sizeof(latency), "unknown (clocks not in sync)");
 	blog(LOG_INFO, "[lancam] %dx%d | in %.1f fps | out %.1f fps | dropped %ld | latency %s", s->width, s->height,
@@ -550,11 +546,13 @@ static void run_session(struct lancam *s, SOCKET sock)
 	size_t buf_size = 0;
 
 	s->offset_valid = false;
+	s->audio_channels = 0;
 	s->stats_start = os_gettime_ns();
 	InterlockedExchange(&s->frames_in, 0);
 	InterlockedExchange(&s->frames_out, 0);
 	InterlockedExchange(&s->frames_dropped, 0);
-	reset_video(s);
+	InterlockedExchange64(&s->latency_sum_us, 0);
+	InterlockedExchange(&s->latency_samples, 0);
 
 	while (!s->stopping) {
 		if (!recv_all(sock, header, HEADER_SIZE))
@@ -563,31 +561,33 @@ static void run_session(struct lancam *s, SOCKET sock)
 		uint8_t type = header[2], flags = header[3];
 		uint64_t pts_us = be64(header + 4);
 		uint32_t length = be32(header + 12);
-		if (magic != MAGIC || length > MAX_PAYLOAD) {
+		if (magic != MAGIC || length > MAX_PAYLOAD || (!length && (type == MSG_VIDEO || type == MSG_HELLO))) {
 			blog(LOG_WARNING, "[lancam] Bad message (magic 0x%04x, %u bytes)", magic, length);
 			break;
 		}
 
 		if (type == MSG_VIDEO) {
 			/* FFmpeg needs zeroed padding after the bitstream. */
-			uint8_t *data = bmalloc((size_t)length + AV_INPUT_BUFFER_PADDING_SIZE);
-			memset(data + length, 0, AV_INPUT_BUFFER_PADDING_SIZE);
-			if (!recv_all(sock, data, length)) {
-				bfree(data);
+			AVBufferRef *video = av_buffer_alloc((size_t)length + AV_INPUT_BUFFER_PADDING_SIZE);
+			if (!video || !recv_all(sock, video->data, length)) {
+				av_buffer_unref(&video);
 				break;
 			}
-			submit_video(s, data, length, (flags & FLAG_KEYFRAME) != 0, pts_us);
+			memset(video->data + length, 0, AV_INPUT_BUFFER_PADDING_SIZE);
+			submit_video(s, video, (flags & FLAG_KEYFRAME) != 0, pts_us);
 		} else {
 			if (length > buf_size) {
-				buf = brealloc(buf, length);
+				buf = brealloc(buf, (size_t)length + 1);
 				buf_size = length;
 			}
 			if (length && !recv_all(sock, buf, length))
 				break;
 			if (type == MSG_AUDIO)
 				handle_audio(s, buf, length, pts_us);
-			else if (type == MSG_HELLO)
-				handle_hello(s, buf, length);
+			else if (type == MSG_HELLO) {
+				buf[length] = 0;
+				handle_hello(s, (const char *)buf);
+			}
 		}
 		log_stats(s);
 	}
@@ -611,7 +611,7 @@ static DWORD WINAPI net_thread(LPVOID arg)
 			if (!lancam_discovery_find(s->phone, &phone)) {
 				set_status(s, s->phone[0] ? T("Status.WaitingNamed") : T("Status.Searching"),
 					   s->phone);
-				if (wait_or_stop(s, 500))
+				if (wait_or_stop(s, 200))
 					break;
 				continue;
 			}
@@ -632,6 +632,7 @@ static DWORD WINAPI net_thread(LPVOID arg)
 		}
 
 		AcquireSRWLockExclusive(&s->sock_lock);
+		s->last_keyframe_request = 0;
 		s->sock = sock;
 		ReleaseSRWLockExclusive(&s->sock_lock);
 
@@ -643,12 +644,11 @@ static DWORD WINAPI net_thread(LPVOID arg)
 		ReleaseSRWLockExclusive(&s->sock_lock);
 		closesocket(sock);
 
-		/* Show nothing rather than a frozen picture. */
-		obs_source_output_video(s->source, NULL);
+		reset_video(s, true);
 		if (s->stopping)
 			break;
 		set_status(s, T("Status.Lost"), label);
-		if (wait_or_stop(s, RETRY_MS))
+		if (wait_or_stop(s, QUICK_RETRY_MS))
 			break;
 	}
 	return 0;
@@ -659,7 +659,7 @@ static DWORD WINAPI net_thread(LPVOID arg)
 
 static void stop_worker(struct lancam *s)
 {
-	if (!s->net_thread)
+	if (!s->net_thread && !s->decode_thread)
 		return;
 
 	s->stopping = true;
@@ -673,15 +673,20 @@ static void stop_worker(struct lancam *s)
 	WakeAllConditionVariable(&s->qcond);
 	LeaveCriticalSection(&s->qlock);
 
-	WaitForSingleObject(s->net_thread, INFINITE);
-	WaitForSingleObject(s->decode_thread, INFINITE);
-	CloseHandle(s->net_thread);
-	CloseHandle(s->decode_thread);
+	if (s->net_thread) {
+		WaitForSingleObject(s->net_thread, INFINITE);
+		CloseHandle(s->net_thread);
+	}
+	if (s->decode_thread) {
+		WaitForSingleObject(s->decode_thread, INFINITE);
+		CloseHandle(s->decode_thread);
+	}
 	s->net_thread = s->decode_thread = NULL;
 
 	EnterCriticalSection(&s->qlock);
 	drain_queue(s);
 	s->reset_decoder = false;
+	s->clear_video = false;
 	LeaveCriticalSection(&s->qlock);
 
 	obs_source_output_video(s->source, NULL);
@@ -693,9 +698,17 @@ static void start_worker(struct lancam *s)
 	if (s->net_thread)
 		return;
 	s->stopping = false;
+	s->waiting_keyframe = true;
 	ResetEvent(s->stop_event);
 	s->decode_thread = CreateThread(NULL, 0, decode_thread, s, 0, NULL);
-	s->net_thread = CreateThread(NULL, 0, net_thread, s, 0, NULL);
+	if (s->decode_thread)
+		s->net_thread = CreateThread(NULL, 0, net_thread, s, 0, NULL);
+	if (!s->net_thread) {
+		stop_worker(s);
+		set_status(s, "%s", T("Status.DecoderError"));
+		return;
+	}
+	SetThreadPriority(s->decode_thread, THREAD_PRIORITY_ABOVE_NORMAL);
 	SetThreadPriority(s->net_thread, THREAD_PRIORITY_ABOVE_NORMAL);
 }
 
@@ -766,6 +779,13 @@ static void *lancam_create(obs_data_t *settings, obs_source_t *source)
 static void lancam_destroy(void *data)
 {
 	struct lancam *s = data;
+	if (s->refresh) {
+		SetEvent(s->closing);
+		WaitForThreadpoolWorkCallbacks(s->refresh, TRUE);
+		CloseThreadpoolWork(s->refresh);
+	}
+	if (s->closing)
+		CloseHandle(s->closing);
 	stop_worker(s);
 	lancam_discovery_stop();
 	CloseHandle(s->stop_event);
@@ -797,14 +817,30 @@ static void lancam_defaults(obs_data_t *settings)
 	obs_data_set_default_bool(settings, "close_when_hidden", false);
 }
 
+static void CALLBACK refresh_phones(PTP_CALLBACK_INSTANCE instance, void *data, PTP_WORK work)
+{
+	struct lancam *s = data;
+	lancam_discovery_restart();
+	/* Give Bonjour the same time to respond without blocking OBS's properties dialog. */
+	if (WaitForSingleObject(s->closing, 1500) == WAIT_TIMEOUT)
+		obs_source_update_properties(s->source);
+	InterlockedExchange(&s->refreshing, 0);
+}
+
 static bool refresh_clicked(obs_properties_t *props, obs_property_t *property, void *data)
 {
 	UNUSED_PARAMETER(props);
 	UNUSED_PARAMETER(property);
-	UNUSED_PARAMETER(data);
-	lancam_discovery_restart();
-	Sleep(1500); /* give the phones time to answer before the list is rebuilt */
-	return true;
+	struct lancam *s = data;
+	if (!s->closing)
+		s->closing = CreateEvent(NULL, TRUE, FALSE, NULL);
+	if (s->closing && !s->refresh)
+		s->refresh = CreateThreadpoolWork(refresh_phones, s, NULL);
+	if (!s->refresh)
+		return true; /* use the live list if Windows could not schedule a search */
+	if (!InterlockedExchange(&s->refreshing, 1))
+		SubmitThreadpoolWork(s->refresh);
+	return false;
 }
 
 static obs_properties_t *lancam_properties(void *data)
