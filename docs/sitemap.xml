@@ -12,4 +12,28 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://nikoxx99.github.io/lancam/es/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nikoxx99.github.io/lancam/"/>
   </url>
+  <url>
+    <loc>https://nikoxx99.github.io/lancam/privacy/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nikoxx99.github.io/lancam/privacy/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://nikoxx99.github.io/lancam/es/privacy/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nikoxx99.github.io/lancam/privacy/"/>
+  </url>
+  <url>
+    <loc>https://nikoxx99.github.io/lancam/es/privacy/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nikoxx99.github.io/lancam/privacy/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://nikoxx99.github.io/lancam/es/privacy/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nikoxx99.github.io/lancam/privacy/"/>
+  </url>
+  <url>
+    <loc>https://nikoxx99.github.io/lancam/support/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nikoxx99.github.io/lancam/support/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://nikoxx99.github.io/lancam/es/support/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nikoxx99.github.io/lancam/support/"/>
+  </url>
+  <url>
+    <loc>https://nikoxx99.github.io/lancam/es/support/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nikoxx99.github.io/lancam/support/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://nikoxx99.github.io/lancam/es/support/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nikoxx99.github.io/lancam/support/"/>
+  </url>
 </urlset>

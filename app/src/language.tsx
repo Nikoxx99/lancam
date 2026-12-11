@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { Microphone } from '../modules/lancam-stream';
 import { color, radius, size, space, type } from './theme';
@@ -75,6 +75,9 @@ const en = {
   standard: 'For calls and long streams.',
   fast: 'For fast motion. Uses more battery.',
   language: 'Language',
+  privacy: 'Privacy policy',
+  privacyError: 'Couldn’t open the privacy policy. Try this address in your browser.',
+  trustedNetwork: 'Use only trusted networks. Other devices on the network can access your unencrypted video and audio.',
   noCamera: 'No camera available.',
   cameraError: 'Couldn’t open the camera.',
   formatError: 'Choose another video quality for this lens.',
@@ -157,6 +160,9 @@ const es: Copy = {
   standard: 'Para llamadas y emisiones largas.',
   fast: 'Para escenas con movimiento. Usa más batería.',
   language: 'Idioma',
+  privacy: 'Política de privacidad',
+  privacyError: 'No se pudo abrir la política de privacidad. Prueba esta dirección en tu navegador.',
+  trustedNetwork: 'Usa solo redes de confianza. El video y el audio viajan sin cifrar y otros equipos de la red pueden acceder a ellos.',
   noCamera: 'No hay una cámara disponible.',
   cameraError: 'No se pudo abrir la cámara.',
   formatError: 'Elige otra calidad de video para este lente.',
@@ -201,7 +207,29 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
 export const useLanguage = () => useContext(LanguageContext);
 
-export function LanguagePicker() {
+export function LanguageAndPrivacy() {
+  const { language, t } = useLanguage();
+  const url = language === 'es'
+    ? 'https://nikoxx99.github.io/lancam/es/privacy/'
+    : 'https://nikoxx99.github.io/lancam/privacy/';
+  return (
+    <View style={styles.preferences}>
+      <LanguagePicker />
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel={t.privacy}
+        onPress={() => Linking.openURL(url).catch(() => Alert.alert(t.privacyError, url))}
+        style={styles.link}
+      >
+        {({ pressed }) => (
+          <Text style={[type.label, { color: pressed ? color.text : color.accent }]}>{t.privacy}</Text>
+        )}
+      </Pressable>
+    </View>
+  );
+}
+
+function LanguagePicker() {
   const { language, select, t } = useLanguage();
   return (
     <View style={styles.picker} accessibilityRole="radiogroup" accessibilityLabel={t.language}>
@@ -248,6 +276,14 @@ export function streamError(message: string, t: Copy) {
 }
 
 const styles = StyleSheet.create({
+  preferences: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'center',
+    columnGap: space.xl,
+  },
+  link: { minHeight: size.control, justifyContent: 'center' },
   picker: {
     alignSelf: 'center',
     flexDirection: 'row',

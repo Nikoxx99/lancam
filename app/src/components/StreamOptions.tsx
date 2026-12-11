@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { LanCam, type Camera, type Microphone, type StreamStatus } from '../../modules/lancam-stream';
-import { LanguagePicker, micName, useLanguage } from '../language';
+import { LanguageAndPrivacy, micName, useLanguage } from '../language';
 import { cameraSupports, QUALITIES } from '../quality';
 import type { Settings } from '../settings';
 import { color, space, type } from '../theme';
@@ -99,7 +99,8 @@ export function ConnectionDetails({
   const ip = status ? status.ip : LanCam.getLocalAddress();
   return (
     <Sheet visible title={live ? t.stream : t.connect} onClose={close}>
-      <LanguagePicker />
+      <LanguageAndPrivacy />
+      <Text style={[type.footnote, styles.network]}>{t.trustedNetwork}</Text>
       {live ? (
         <>
           <Detail label={t.pc} value={status.client ?? '—'} />
@@ -138,6 +139,7 @@ function Detail({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
+  network: { paddingBottom: space.sm },
   steps: { gap: space.md, paddingVertical: space.md },
   detail: {
     flexDirection: 'row',

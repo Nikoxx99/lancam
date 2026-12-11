@@ -17,7 +17,7 @@ import { PrimaryButton, RoundButton, SettingButton, ShutterButton } from './comp
 import { LensBar } from './components/LensBar';
 import { Connection } from './components/StatusPill';
 import { StreamOptions, type Panel } from './components/StreamOptions';
-import { LanguagePicker, micName, streamError, useLanguage } from './language';
+import { LanguageAndPrivacy, micName, streamError, useLanguage } from './language';
 import { defaultCamera, lensOptions } from './lenses';
 import { color, radius, size, space, type, useLayout } from './theme';
 import { useStream } from './useStream';
@@ -72,7 +72,7 @@ export function StreamScreen() {
             ) : (
               <PrimaryButton icon="refresh" label={t.retry} onPress={retry} />
             )}
-            <LanguagePicker />
+            <LanguageAndPrivacy />
           </>
         ) : (
           <ActivityIndicator color={color.accent} />
@@ -181,8 +181,7 @@ export function StreamScreen() {
             {t.unlockDetail}
           </Text>
         ) : (
-          <LinearGradient
-            colors={[color.clear, color.fade]}
+          <View
             style={[
               styles.dock,
               {
@@ -191,6 +190,11 @@ export function StreamScreen() {
               },
             ]}
           >
+            <LinearGradient
+              colors={[color.clear, color.fade]}
+              pointerEvents="none"
+              style={StyleSheet.absoluteFill}
+            />
             <View style={[styles.tools, landscape && !compact && styles.wide]}>
               {!selfie && (
                 <LensBar
@@ -216,7 +220,7 @@ export function StreamScreen() {
               </View>
             </View>
             {!landscape && controls}
-          </LinearGradient>
+          </View>
         )}
       </View>
       {landscape && controls}
