@@ -38,7 +38,7 @@ final class VideoEncoder {
       compressionSessionOut: &created
     )
     guard status == noErr, let created else {
-      throw LanCamError.encoder("No pude iniciar el codificador de video (\(status)).")
+      throw LanCamError.encoder("LC_ENCODER (\(status)).")
     }
     session = created
 
@@ -58,7 +58,7 @@ final class VideoEncoder {
     let prepared = VTCompressionSessionPrepareToEncodeFrames(created)
     guard prepared == noErr else {
       invalidate()
-      throw LanCamError.encoder("No pude preparar el codificador de video (\(prepared)).")
+      throw LanCamError.encoder("LC_ENCODER (\(prepared)).")
     }
   }
 

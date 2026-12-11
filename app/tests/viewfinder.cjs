@@ -39,6 +39,28 @@ async function run(page) {
   };
   const click = async (name) => btn(name).click();
   await size(390, 844);
+  // New installations start in English even on a Spanish-language PC.
+  const language = (name) => page.getByRole('radio', { name, exact: true }).click();
+  await go('live');
+  await btn(/Live. View connection/).waitFor();
+  await page.getByText(/9\.2 Mbps/).waitFor();
+  await shot('live-en');
+  await click(/Quality:/);
+  await page.getByText('1080p · 60 fps').click();
+  await click(/Microphone:/);
+  await page.getByText('Bottom', { exact: true }).click();
+  await click(/View connection/);
+  await page.getByText(/Dropped frames/).waitFor();
+  await shot('stats-en');
+  await language('Español');
+  await page.getByText(/Descartes/).waitFor();
+  await click('Cerrar');
+  await btn(/Micrófono: Inferior/).waitFor();
+  await page.getByText(/60 fps.*14,7 Mbps/).waitFor();
+  await page.reload();
+  await btn(/En vivo/).waitFor();
+  await btn(/Micrófono: Inferior/).waitFor();
+  await page.evaluate(() => localStorage.removeItem('lancam.settings.v1'));
   await go('live&long');
   await page.getByText(/Mbps/).waitFor();
   await shot('live');
@@ -70,7 +92,7 @@ async function run(page) {
   await shot('pause');
   await click(/Reanudar/);
   await page.getByText(/Mbps/).waitFor();
-  await page.evaluate(() => localStorage.clear());
+  await page.evaluate(() => localStorage.removeItem('lancam.settings.v1'));
   await size(844, 390);
   await go('live');
   await shot('land');
@@ -102,6 +124,28 @@ async function run(page) {
   await go('empty');
   await btn('Reintentar').waitFor();
   await shot('empty');
+  await language('English');
+  await page.getByText('No camera available.').waitFor();
+  await go('denied');
+  await btn('Open Settings').waitFor();
+  await shot('permissions-en');
+  await size(568, 320);
+  await language('Español');
+  await btn('Abrir Ajustes').waitFor();
+  await shot('permissions-land');
+  await language('English');
+  await size(320, 568);
+  await go('fail&live');
+  await page.getByText(/Couldn’t open the camera/).waitFor();
+  await page.getByText(/Tap to retry/).click();
+  await btn(/Live. View connection/).waitFor();
+  await size(844, 390);
+  await go('waiting');
+  await click(/View connection/);
+  await shot('help-en');
+  await click('Close');
+  await go('live');
+  await shot('land-en');
   await size(1920, 1080);
   await go('live');
   await shot('wide');
@@ -112,7 +156,7 @@ async function run(page) {
 (async () => {
   const browser = await chromium.launch();
   try {
-    await run(await browser.newPage());
+    await run(await browser.newPage({ locale: 'es-CO' }));
   } finally {
     await browser.close();
   }

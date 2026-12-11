@@ -1,0 +1,27 @@
+name: LanCam documentation
+
+on:
+  pull_request:
+    paths:
+      - "site/**"
+      - "docs/**"
+      - "README*.md"
+      - "desktop/README.md"
+      - "app/app.json"
+      - "obs-plugin/README*.md"
+      - "obs-plugin/CMakeLists.txt"
+      - ".github/workflows/site.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  documentation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the published pages, languages and download links
+        run: |
+          python3 site/build.py
+          git diff --exit-code -- docs/
+          python3 site/check.py

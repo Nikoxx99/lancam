@@ -6,7 +6,7 @@ export type Quality = {
   id: QualityId;
   label: string;
   /** One line under the option in the quality sheet. */
-  detail: string;
+  detail: 'low' | 'standard' | 'fast';
   width: number;
   height: number;
   fps: number;
@@ -18,7 +18,7 @@ export const QUALITIES: Quality[] = [
   {
     id: '720p30',
     label: '720p · 30',
-    detail: 'Menor consumo de batería y de red.',
+    detail: 'low',
     width: 1280,
     height: 720,
     fps: 30,
@@ -27,7 +27,7 @@ export const QUALITIES: Quality[] = [
   {
     id: '1080p30',
     label: '1080p · 30',
-    detail: 'Para llamadas y emisiones largas.',
+    detail: 'standard',
     width: 1920,
     height: 1080,
     fps: 30,
@@ -36,7 +36,7 @@ export const QUALITIES: Quality[] = [
   {
     id: '1080p60',
     label: '1080p · 60',
-    detail: 'Para escenas con movimiento. Usa más batería.',
+    detail: 'fast',
     width: 1920,
     height: 1080,
     fps: 60,

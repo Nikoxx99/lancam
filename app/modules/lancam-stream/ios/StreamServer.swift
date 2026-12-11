@@ -43,7 +43,7 @@ final class StreamServer {
   func start(port: UInt16, name: String) throws {
     stop()
     let fd = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP)
-    guard fd >= 0 else { throw LanCamError.network("No pude abrir el puerto de red.") }
+    guard fd >= 0 else { throw LanCamError.network("LC_NETWORK") }
     var yes: Int32 = 1
     setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &yes, socklen_t(MemoryLayout<Int32>.size))
     setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &yes, socklen_t(MemoryLayout<Int32>.size))
@@ -60,7 +60,7 @@ final class StreamServer {
     }
     guard bound == 0, listen(fd, 2) == 0 else {
       close(fd)
-      throw LanCamError.network("El puerto \(port) está ocupado.")
+      throw LanCamError.network("LC_PORT_BUSY")
     }
 
     lock.lock()

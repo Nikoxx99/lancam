@@ -97,9 +97,9 @@ const cameras: Camera[] = [
 ];
 
 const microphones: Microphone[] = [
-  { id: 'mic|1', name: 'Inferior', kind: 'builtIn' },
-  { id: 'mic|2', name: 'Frontal', kind: 'builtIn' },
-  { id: 'mic|3', name: 'Trasero', kind: 'builtIn' },
+  { id: 'mic|1', name: 'bottom', kind: 'builtIn' },
+  { id: 'mic|2', name: 'front', kind: 'builtIn' },
+  { id: 'mic|3', name: 'back', kind: 'builtIn' },
   { id: 'airpods', name: 'AirPods Pro', kind: 'bluetooth' },
   { id: 'dji', name: 'DJI Mic Mini', kind: 'usb' },
 ];
@@ -132,7 +132,7 @@ export const LanCam = {
   async start(options: StreamOptions) {
     if (params.has('fail') && !failed) {
       failed = true;
-      throw new Error('No se pudo abrir la cámara.');
+      throw new Error('LC_CAMERA');
     }
     current = options;
     tick = 0;
@@ -144,7 +144,7 @@ export const LanCam = {
     emit('onStatus', status());
   },
   async update(options: StreamOptions) {
-    if (!current) throw new Error('La cámara no se inició.');
+    if (!current) throw new Error('LC_CAPTURE');
     current = options;
     emit('onStatus', status());
   },

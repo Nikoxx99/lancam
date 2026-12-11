@@ -17,14 +17,18 @@
       "supportsTablet": true,
       "requireFullScreen": true,
       "infoPlist": {
-        "NSCameraUsageDescription": "LanCam usa la cámara para transmitirla a tu PC como webcam.",
-        "NSMicrophoneUsageDescription": "LanCam usa el micrófono para transmitir tu voz a tu PC.",
-        "NSLocalNetworkUsageDescription": "LanCam usa la red local para que tu PC encuentre este iPhone y reciba el video.",
+        "NSCameraUsageDescription": "LanCam uses your camera to send video to your PC as a webcam.",
+        "NSMicrophoneUsageDescription": "LanCam uses your microphone to send audio to your PC.",
+        "NSLocalNetworkUsageDescription": "LanCam uses the local network so OBS can discover your iPhone and receive video and audio.",
         "NSBonjourServices": [
           "_lancam._tcp"
         ],
         "UIRequiresPersistentWiFi": true,
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleLocalizations": [
+          "en",
+          "es"
+        ]
       }
     },
     "web": {
@@ -33,7 +37,23 @@
     "plugins": [
       "expo-font"
     ],
-    "description": "Usa tu iPhone como webcam y micrófono de baja latencia para Windows, en 1080p a 60 fps por Wi-Fi.",
-    "githubUrl": "https://github.com/Nikoxx99/lancam"
+    "description": "Use your iPhone as a low-latency 1080p60 webcam and microphone for Windows with OBS Studio over Wi-Fi.",
+    "githubUrl": "https://github.com/Nikoxx99/lancam",
+    "locales": {
+      "en": {
+        "ios": {
+          "NSCameraUsageDescription": "LanCam uses your camera to send video to your PC as a webcam.",
+          "NSMicrophoneUsageDescription": "LanCam uses your microphone to send audio to your PC.",
+          "NSLocalNetworkUsageDescription": "LanCam uses the local network so OBS can discover your iPhone and receive video and audio."
+        }
+      },
+      "es": {
+        "ios": {
+          "NSCameraUsageDescription": "LanCam usa la cámara para transmitirla a tu PC como webcam.",
+          "NSMicrophoneUsageDescription": "LanCam usa el micrófono para transmitir tu voz a tu PC.",
+          "NSLocalNetworkUsageDescription": "LanCam usa la red local para que tu PC encuentre este iPhone y reciba el video."
+        }
+      }
+    }
   }
 }

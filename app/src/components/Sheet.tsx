@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { useLanguage } from '../language';
 import { color, radius, size, space, type, useLayout } from '../theme';
 import type { IconName } from './Buttons';
 
@@ -20,6 +21,7 @@ export function Sheet({
   onClose: () => void;
   children: ReactNode;
 }) {
+  const { t, language } = useLanguage();
   const { landscape, insets, height } = useLayout();
   return (
     <Modal
@@ -29,8 +31,8 @@ export function Sheet({
       onRequestClose={onClose}
       supportedOrientations={['portrait', 'landscape', 'landscape-left', 'landscape-right']}
     >
-      <View style={[styles.backdrop, landscape ? styles.backdropSide : styles.backdropBottom]}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Cerrar" />
+      <View accessibilityLanguage={language} style={[styles.backdrop, landscape ? styles.backdropSide : styles.backdropBottom]}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t.close} />
         <View
           style={[
             styles.panel,
@@ -51,7 +53,7 @@ export function Sheet({
             <Text style={type.title}>{title}</Text>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Cerrar"
+              accessibilityLabel={t.close}
               onPress={onClose}
               hitSlop={10}
               style={styles.close}

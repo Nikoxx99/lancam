@@ -10,7 +10,7 @@ Convierte el iPhone en webcam y micrófono del PC con Windows por la red local, 
 - `docs/protocol.md`: protocolo. Si cambias el formato de un mensaje, actualiza a la vez `StreamServer.swift`, `protocol.py`, `fake_phone.py`, `obs-plugin/src/lancam-source.c` y este documento.
 - `docs/`: además es el sitio público en GitHub Pages (`https://nikoxx99.github.io/lancam/`). `index.html`, `es/index.html`, `sitemap.xml` y `llms-full.txt` se generan con `py site/build.py`: edita el copy en `site/build.py` (inglés en la raíz, español en `/es/`), nunca el HTML. `llms.txt`, `robots.txt` y `site.css` se editan a mano; vuelve a correr el build tras tocar `site.css` para renovar el `?v=`.
 - `brand/`: edita solo los dos originales SVG, `lancam-icon.svg` y `wordmark.svg`. El render genera las variantes, la tarjeta social y el ICO de Windows. `py brand/render.py` (con `resvg-py` y `Pillow`) regenera los PNG de `brand/png/`, `app/assets/` y `docs/`.
-- `README.md` (inglés) y `README.es.md` deben decir lo mismo.
+- `README.md` siempre íntegramente en inglés y `README.es.md` equivalente en español. Aplica lo mismo al plugin y a la documentación pública. En la web la raíz es en inglés y `/es/` en español.
 
 ## Comandos
 
@@ -27,5 +27,5 @@ Convierte el iPhone en webcam y micrófono del PC con Windows por la red local, 
 - Latencia antes que fluidez: ante atraso se descarta y se pide keyframe, nunca se acumula.
 - Nada de B-frames ni buffers que no estén medidos y justificados en `docs/protocol.md`.
 - La salida al PC es siempre horizontal 16:9.
-- Copy de la app en español colombiano tuteado, corto. Tokens visuales en `app/src/theme.ts`.
+- Inglés por defecto y español colombiano tuteado disponible. El idioma se elige en el panel de conexión o al pedir permisos y se guarda sin reiniciar la transmisión. Traduce también errores, permisos y etiquetas de accesibilidad. Tokens visuales en `app/src/theme.ts`.
 - En pruebas con audio usa `--no-audio` o una salida virtual: el simulador emite un tono de 440 Hz por la salida predeterminada.

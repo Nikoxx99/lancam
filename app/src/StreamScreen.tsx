@@ -1,18 +1,29 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Image,
+  Linking,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
 import { CameraPreview } from '../modules/lancam-stream';
 import { PrimaryButton, RoundButton, SettingButton, ShutterButton } from './components/Buttons';
 import { LensBar } from './components/LensBar';
 import { Connection } from './components/StatusPill';
 import { StreamOptions, type Panel } from './components/StreamOptions';
+import { LanguagePicker, micName, streamError, useLanguage } from './language';
 import { defaultCamera, lensOptions } from './lenses';
 import { color, radius, size, space, type, useLayout } from './theme';
 import { useStream } from './useStream';
 
 export function StreamScreen() {
+  const { t, language } = useLanguage();
   const { landscape, width, height, insets } = useLayout();
   const {
     cameras,
@@ -36,32 +47,43 @@ export function StreamScreen() {
   if (phase !== 'ready') {
     const denied = phase === 'denied';
     return (
-      <View style={[styles.screen, styles.center]}>
+      <ScrollView
+        accessibilityLanguage={language}
+        style={styles.screen}
+        contentContainerStyle={[
+          styles.center,
+          landscape && styles.short,
+          { marginLeft: insets.left, marginRight: insets.right },
+        ]}
+      >
         <Image source={require('../assets/splash-icon.png')} style={styles.mark} />
         {denied || error ? (
           <>
-            <Text style={[type.title, styles.centered]}>
-              {denied ? 'Activa la cámara y el micrófono' : 'No pudimos iniciar LanCam'}
-            </Text>
+            <Text style={[type.title, styles.centered]}>{denied ? t.permissions : t.startup}</Text>
             <Text style={[type.callout, styles.centered]}>
-              {denied ? 'LanCam necesita ambos permisos para transmitir al PC.' : error}
+              {denied ? t.permissionsDetail : streamError(error ?? '', t)}
             </Text>
             {denied ? (
-              <PrimaryButton icon="settings-outline" label="Abrir Ajustes" onPress={() => Linking.openSettings()} />
+              <PrimaryButton
+                icon="settings-outline"
+                label={t.settings}
+                onPress={() => Linking.openSettings()}
+              />
             ) : (
-              <PrimaryButton icon="refresh" label="Reintentar" onPress={retry} />
+              <PrimaryButton icon="refresh" label={t.retry} onPress={retry} />
             )}
+            <LanguagePicker />
           </>
         ) : (
           <ActivityIndicator color={color.accent} />
         )}
-      </View>
+      </ScrollView>
     );
   }
 
   const camera = cameras.find((c) => c.id === settings.cameraId);
   const mic = microphones.find((m) => m.id === settings.microphoneId);
-  const lenses = lensOptions(cameras, settings.cameraId);
+  const lenses = lensOptions(cameras, settings.cameraId, t, language);
   const front = lenses.find((l) => l.kind === 'front')?.camera;
   const rear = lenses.filter((l) => l.kind !== 'front');
   const selfie = camera?.position === 'front';
@@ -83,14 +105,10 @@ export function StreamScreen() {
     ) : null
   ) : (
     <View style={[styles.actions, landscape ? styles.rail : styles.row, landscape && { width: rail }]}>
-      <RoundButton icon="moon-outline" label="Atenuar pantalla" onPress={() => setDimmed(true)} />
+      <RoundButton icon="moon-outline" label={t.dim} onPress={() => setDimmed(true)} />
       <ShutterButton paused={paused} onPress={togglePause} />
       {opposite ? (
-        <RoundButton
-          icon="camera-reverse-outline"
-          label={selfie ? 'Cámara trasera' : 'Cámara frontal'}
-          onPress={flip}
-        />
+        <RoundButton icon="camera-reverse-outline" label={selfie ? t.rear : t.front} onPress={flip} />
       ) : (
         <View style={styles.spacer} />
       )}
@@ -99,6 +117,7 @@ export function StreamScreen() {
 
   return (
     <View
+      accessibilityLanguage={language}
       style={[
         styles.screen,
         landscape && {
@@ -118,7 +137,7 @@ export function StreamScreen() {
         {paused && (
           <View style={[StyleSheet.absoluteFill, styles.center]}>
             <Ionicons name="videocam-off-outline" color={color.textSecondary} size={34} />
-            <Text style={type.callout}>Video y audio en pausa</Text>
+            <Text style={type.callout}>{t.pausedDetail}</Text>
           </View>
         )}
 
@@ -130,13 +149,19 @@ export function StreamScreen() {
         <View style={[styles.top, { paddingTop: landscape ? space.md : insets.top + space.lg }]}>
           <Connection paused={paused} bitrate={quality.bitrate} error={error} locked={locked} retry={retry} />
           {!locked && (
-            <RoundButton small icon="grid-outline" label="Cuadrícula" selected={grid} onPress={() => setGrid(!grid)} />
+            <RoundButton
+              small
+              icon="grid-outline"
+              label={t.grid}
+              selected={grid}
+              onPress={() => setGrid(!grid)}
+            />
           )}
           {(locked || (!paused && !error)) && (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={locked ? 'Desbloquear controles' : 'Bloquear controles'}
-              accessibilityHint={locked ? 'Mantén pulsado para desbloquear' : undefined}
+              accessibilityLabel={locked ? t.unlock : t.lock}
+              accessibilityHint={locked ? t.unlockHint : undefined}
               onPress={locked ? undefined : () => setLocked(true)}
               onLongPress={locked ? () => setLocked(false) : undefined}
               onAccessibilityTap={() => setLocked(!locked)}
@@ -153,7 +178,7 @@ export function StreamScreen() {
 
         {locked ? (
           <Text style={[type.footnote, styles.lockHint, { bottom: insets.bottom + space.lg }]}>
-            Mantén pulsado el candado para desbloquear
+            {t.unlockDetail}
           </Text>
         ) : (
           <LinearGradient
@@ -168,20 +193,24 @@ export function StreamScreen() {
           >
             <View style={[styles.tools, landscape && !compact && styles.wide]}>
               {!selfie && (
-                <LensBar options={rear} value={settings.cameraId} onChange={(cameraId) => change({ cameraId })} />
+                <LensBar
+                  options={rear}
+                  value={settings.cameraId}
+                  onChange={(cameraId) => change({ cameraId })}
+                />
               )}
               <View style={styles.settings}>
                 <SettingButton
                   icon="videocam-outline"
-                  label="Calidad"
+                  label={t.quality}
                   value={quality.label}
                   onPress={() => setPanel('quality')}
                 />
                 <View style={styles.separator} />
                 <SettingButton
                   icon="mic-outline"
-                  label="Micrófono"
-                  value={mic?.name ?? 'Automático'}
+                  label={t.mic}
+                  value={micName(mic, t)}
                   onPress={() => setPanel('mic')}
                 />
               </View>
@@ -207,9 +236,9 @@ export function StreamScreen() {
           onPress={() => setDimmed(false)}
           accessibilityRole="button"
           accessibilityViewIsModal
-          accessibilityLabel="Restaurar brillo"
+          accessibilityLabel={t.bright}
         >
-          <Text style={type.footnote}>Toca para volver al visor</Text>
+          <Text style={type.footnote}>{t.back}</Text>
         </Pressable>
       )}
     </View>
@@ -219,8 +248,12 @@ export function StreamScreen() {
 function Grid() {
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <View style={[styles.grid, { left: '33.333%', right: '33.333%', borderLeftWidth: 1, borderRightWidth: 1 }]} />
-      <View style={[styles.grid, { top: '33.333%', bottom: '33.333%', borderTopWidth: 1, borderBottomWidth: 1 }]} />
+      <View
+        style={[styles.grid, { left: '33.333%', right: '33.333%', borderLeftWidth: 1, borderRightWidth: 1 }]}
+      />
+      <View
+        style={[styles.grid, { top: '33.333%', bottom: '33.333%', borderTopWidth: 1, borderBottomWidth: 1 }]}
+      />
     </View>
   );
 }
@@ -231,7 +264,8 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   mark: { width: 64, height: 64 },
   grid: { ...StyleSheet.absoluteFill, borderColor: color.grid },
-  center: { alignItems: 'center', justifyContent: 'center', gap: space.lg, padding: space.xxl },
+  center: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: space.lg, padding: space.xxl },
+  short: { gap: space.sm, paddingVertical: space.lg },
   centered: { textAlign: 'center' },
   topFade: { position: 'absolute', top: 0, left: 0, right: 0 },
   top: { flexDirection: 'row', gap: space.sm, paddingHorizontal: space.lg, alignItems: 'flex-start' },

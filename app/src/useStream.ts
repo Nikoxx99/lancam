@@ -45,7 +45,7 @@ export function useStream() {
         initial ? loadSettings() : null,
       ]);
       if (request !== devicesRequest.current) return;
-      if (!cams.length) throw new Error('No hay una cámara disponible.');
+      if (!cams.length) throw new Error('LC_NO_CAMERA');
       setCameras(cams);
       setMicrophones(mics);
       setSettings((current) => available(saved ?? current, cams, mics));
@@ -96,7 +96,13 @@ export function useStream() {
           else await LanCam.start(options);
           started.current = true;
           const pending = pendingSave.current;
-          if (current && pending && pending.cameraId === cameraId && pending.microphoneId === microphoneId && pending.quality === quality.id) {
+          if (
+            current &&
+            pending &&
+            pending.cameraId === cameraId &&
+            pending.microphoneId === microphoneId &&
+            pending.quality === quality.id
+          ) {
             saveSettings(pending);
             pendingSave.current = null;
           }

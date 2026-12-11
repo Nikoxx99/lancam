@@ -1,153 +1,83 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="brand/png/lancam-logo-dark.png">
-    <img src="brand/png/lancam-logo.png" alt="LanCam" width="360">
+    <img src="brand/png/lancam-logo.png" alt="LanCam" width="260">
   </picture>
 </p>
 
-<p align="center">
-  <strong>Usa tu iPhone como webcam y micrófono de baja latencia para Windows, en 1080p a 60 fps por Wi-Fi.</strong><br>
-  Gratis y de código abierto. Elige cualquier lente y cualquier micrófono.
-</p>
+# LanCam convierte tu iPhone en una webcam para Windows
 
-<p align="center">
-  <a href="https://nikoxx99.github.io/lancam/es/">Sitio web</a> ·
-  <a href="README.md">English</a> ·
-  <a href="docs/protocol.md">Protocolo</a> ·
-  <a href="#instalación">Instalación</a> ·
-  <a href="#preguntas-frecuentes">Preguntas</a>
-</p>
+[English](README.md) · [Sitio web](https://nikoxx99.github.io/lancam/es/) · [Plugin de OBS](obs-plugin/README.es.md) · [Protocolo](docs/protocol.es.md) · [Pruebas](docs/validation.es.md)
 
----
+Usa la cámara y el micrófono de tu iPhone en **OBS Studio** con baja latencia por la red Wi-Fi local. LanCam envía video horizontal de hasta **1080p a 60 fps** y audio sin comprimir directamente a tu PC. Graba o transmite en OBS, o usa **OBS Virtual Camera** en Zoom, Google Meet, Microsoft Teams y Discord.
 
-**LanCam** convierte el iPhone en una webcam y un micrófono inalámbricos para un PC con Windows en la misma red local. La app del iPhone captura y codifica el video por hardware y lo transmite por Wi-Fi; un plugin de OBS Studio lo recibe en el PC y la cámara virtual de OBS lo lleva a Zoom, Google Meet, Microsoft Teams y Discord. Es una alternativa de código abierto a DroidCam, EpocCam y Camo para quienes tienen iPhone y Windows, y lleva la idea de la Cámara de Continuidad de Apple a Windows.
+**[Descargar el instalador para Windows x64](https://github.com/Nikoxx99/lancam/releases/download/obs-v0.2.0/lancam-obs-windows-x64.exe)** · [Descargar ZIP](https://github.com/Nikoxx99/lancam/releases/download/obs-v0.2.0/lancam-obs-windows-x64.zip) · [Novedades del plugin 0.2.0 y SHA-256](https://github.com/Nikoxx99/lancam/releases/tag/obs-v0.2.0)
 
-```
-iPhone (app LanCam)                                PC con Windows (OBS + plugin LanCam)
-cámara ─► ISP ─► VideoToolbox H.264 ─┐            ┌─► decodificador H.264 ─► fuente «iPhone (LanCam)» ─► OBS Virtual Camera
-micrófono ─► PCM 48 kHz ─────────────┴─ TCP 8547 ─┴─► audio de la fuente ─► mezclador de OBS (monitor a VB-CABLE para otras apps)
-                         Bonjour _lancam._tcp ──────► descubrimiento automático
-```
+Las descargas instalan el plugin de OBS. También necesitas la **app LanCam 0.3.0 para iPhone**. Puedes instalarla con una invitación de TestFlight o [compilar tu propia versión para iOS](#compila-la-app-para-iphone). LanCam es gratis y de código abierto bajo la [licencia MIT](LICENSE).
 
-## Qué hace
+## Conecta tu iPhone a OBS
 
-- **Selector de cámara:** principal, ultra gran angular, teleobjetivo, frontal, las dobles y triples que cambian solas y las externas. Cambia en plena llamada sin cortarla.
-- **Selector de micrófono:** inferior, frontal o trasero del iPhone (cardioide), AirPods y otros Bluetooth, de cable o USB.
-- **720p30, 1080p30 y 1080p60**, según lo que soporte cada lente.
-- **Descubrimiento automático:** el PC encuentra el iPhone en el Wi-Fi con Bonjour, o te conectas por IP.
-- **Control de emisión.** Toca el estado para ver el PC conectado, los fps, la tasa de video, los descartes y la temperatura. El candado bloquea los controles. Mantenlo pulsado para desbloquearlos.
-- **Pantalla atenuada.** La luna apaga la vista previa sin cortar el envío. Si no hay PC conectado, también se detiene la captura hasta que vuelva a hacer falta.
+- **PC con Windows** — Windows 10 u 11 x64 con [OBS Studio](https://obsproject.com/) 32 o posterior. El plugin usa las bibliotecas de FFmpeg que trae OBS. No necesitas instalar Python.
+- **iPhone** — iOS 17 o posterior. Abre LanCam y permite el acceso a la cámara, el micrófono y la red local. La app abre en inglés por defecto. Cambia a español desde la pantalla de permisos o al tocar el estado de la conexión. LanCam recuerda tu elección.
+- **Red** — Conecta ambos equipos a la misma red local de confianza. El PC puede usar Ethernet. LanCam transmite directamente por TCP sin cifrado ni emparejamiento. Cualquier equipo que tenga acceso al puerto del iPhone puede tomar el control de la conexión.
 
-## Hecho para la latencia
+1. Cierra OBS. El instalador viene sin firma digital. Compara el resultado de `Get-FileHash .\lancam-obs-windows-x64.exe -Algorithm SHA256` con el hash publicado. Ejecuta el EXE, que abre en inglés, elige **Español** y pulsa **Instalar** o **Actualizar**. Si prefieres el ZIP, verifica su hash, descomprímelo y ejecuta `.\install.ps1` en PowerShell desde la carpeta extraída.
+2. Mantén LanCam abierto en el iPhone. Abre OBS y elige **Fuentes → + → iPhone (LanCam)**. **Automático** se conecta al primer iPhone que encuentre por Bonjour. Si aparecen varios, elige el tuyo por nombre.
+3. Comprueba que la imagen se mueva en la vista previa y que el medidor de la fuente en el **Mezclador de audio** responda cuando hables. Ya puedes grabar o transmitir en OBS.
 
-**En el iPhone**
+## Usa la cámara y el micrófono en videollamadas
 
-- Captura nativa 4:2:0 de rango video: el cuadro va del procesador de imagen al codificador por hardware sin copias ni conversiones.
-- VideoToolbox con **control de tasa de baja latencia**, perfil Constrained High, **sin B-frames**, en tiempo real y priorizando velocidad.
-- Tope de 1,5× el bitrate promedio en cualquier ventana de 1 s, para que los picos no llenen el Wi-Fi.
-- Estabilización apagada (acumula cuadros), descarte de cuadros tardíos, fps fijos.
-- Solo codifica con un PC conectado. El video H.264 habitual pasa al paquete final en una copia. El audio mono compatible evita el remuestreo.
-- Socket TCP propio: `TCP_NODELAY`, buffer de envío de ~80 ms y clase de servicio *video* del Wi-Fi (WMM AC_VI).
-- Control de congestión: si hay más de ~120 ms en cola descarta, pide un keyframe y baja el bitrate un 25 %; luego se recupera solo.
-- Audio PCM sin comprimir (sin retraso de códec) con buffers de hardware de 5 ms.
+Pulsa **Iniciar cámara virtual** en OBS y elige **OBS Virtual Camera** como cámara en la app de videollamadas. La cámara virtual solo envía video. Puedes seguir usando el micrófono del PC.
 
-**En el PC**
+Para usar el micrófono del iPhone en la llamada, instala [VB-CABLE](https://vb-audio.com/Cable/) y configura el audio por separado.
 
-- El plugin comparte el video recibido con FFmpeg y conserva el decodificador entre cambios de formato. Detecta conexiones sin datos tras 1,5 s y reintenta a los 250 ms después de una desconexión.
-- Entrega I420 a la cámara virtual, sin pasar por RGB.
-- Descarta y pide keyframe en vez de atrasarse. El receptor Python ofrece decodificación por GPU opcional con `--hwaccel d3d11va`.
+1. En OBS, ve a **Ajustes → Audio → Dispositivo de monitorización de audio** y elige **CABLE Input**.
+2. En **Propiedades de audio avanzadas**, elige **Monitorización activada** para **iPhone (LanCam)**. En versiones anteriores, usa la opción que combina monitorización y salida. Deja desactivado el monitoreo del audio de la llamada para evitar el eco.
+3. En la app de videollamadas, elige **CABLE Output** como micrófono. Habla y revisa el medidor de entrada antes de unirte.
 
-Medición anterior del receptor Python con el iPhone simulado: **1080p60 estable, 0 cuadros descartados, unos 5 ms del paquete a la cámara virtual** (sin contar el Wi-Fi).
+## Ajusta la toma
 
-## Requisitos
+- Elige un lente trasero o cambia a la cámara frontal. Selecciona un micrófono integrado, Bluetooth, de cable o USB entre las entradas que detecte iOS. El PC siempre recibe video horizontal 16:9.
+- Empieza con **1080p a 30 fps** para llamadas. Usa **1080p a 60 fps** para escenas con movimiento si el lente lo permite, o **720p a 30 fps** para reducir el consumo de red y batería.
+- Toca el estado de la conexión para ver la dirección del PC, los fps, la tasa de video, los cuadros descartados y el estado térmico. La luna atenúa la pantalla mientras transmites. Toca la pantalla para recuperar el brillo.
+- Toca el candado para evitar cambios accidentales. Mantenlo pulsado para desbloquear. **Pausar** detiene el audio y el video. Por defecto, ocultar la fuente en OBS mantiene la conexión.
 
-- **PC:** Windows 10 u 11 y [OBS Studio](https://obsproject.com/) 32 o más nuevo. Para usar el micrófono del iPhone en otras apps: [VB-CABLE](https://vb-audio.com/Cable/).
-- **iPhone:** iOS 17 o superior con la app LanCam.
-- Los dos en la misma red. Mejor con el PC por cable al router y el iPhone en Wi-Fi de 5 GHz o 6 GHz.
+## Solución de problemas
 
-## Instalación
+| Síntoma | Qué revisar |
+| --- | --- |
+| La fuente no aparece en OBS | Cierra OBS, reinstala el plugin x64 y vuelve a abrir OBS. Revisa las [notas de compatibilidad](obs-plugin/README.es.md) y busca `lancam.dll` en el registro actual de OBS. |
+| OBS no encuentra el iPhone | Revisa el permiso de red local en iOS y evita las redes de invitados que aíslan los equipos. Toca el estado de la conexión en LanCam. Copia la IP y el puerto que aparecen allí (por defecto `8547`) en las propiedades de la fuente. Borra la IP para volver a usar Bonjour. |
+| La imagen se desconecta a cada rato | Solo puede haber un receptor a la vez. Cierra los demás y reutiliza la fuente de OBS en las otras escenas. |
+| El video se entrecorta o el iPhone se calienta | Prueba 1080p o 720p a 30 fps, atenúa la pantalla y conecta el PC por Ethernet. En **Ayuda → Archivos de registro → Ver registro actual**, busca `[lancam]` para revisar los cuadros recibidos, entregados y descartados. |
+| No te escuchan en la llamada | Activa **Usar el micrófono del iPhone** en las propiedades de la fuente y comprueba que tenga sonido. Si el medidor se mueve, revisa el dispositivo de monitoreo y el micrófono elegido en la app de videollamadas. |
 
-**Plugin de OBS.** Cierra OBS, [descarga LanCam para Windows x64](https://github.com/Nikoxx99/lancam/releases/latest/download/lancam-obs-windows-x64.exe) y abre el instalador. Confirma la instalación o actualización y vuelve a abrir OBS. El ejecutable aún no tiene firma digital. Puedes verificar su SHA-256 en [Releases](https://github.com/Nikoxx99/lancam/releases).
+## Compila la app para iPhone
 
-También puedes instalarlo desde PowerShell.
-
-```powershell
-irm https://raw.githubusercontent.com/Nikoxx99/lancam/main/obs-plugin/scripts/get.ps1 | iex
-```
-
-El plugin queda en `C:\ProgramData\obs-studio\plugins\lancam`. También puedes bajar `lancam-obs-windows-x64.zip` de [Releases](https://github.com/Nikoxx99/lancam/releases), descomprimirlo y ejecutar `install.ps1`. Para compilarlo tú mismo, mira [`obs-plugin/`](obs-plugin/README.md).
-
-**App del iPhone.** Cada push a `main` que toca `app/` compila la app en un runner macOS de GitHub y la sube a TestFlight (`.github/workflows/ios-testflight.yml`). Para compilarla con Expo EAS (necesitas cuenta de Expo y de Apple Developer):
+El [flujo de TestFlight](.github/workflows/ios-testflight.yml) usa las credenciales de firma del responsable del proyecto. Para [compilar tu versión de distribución interna con Expo](https://docs.expo.dev/build/internal-distribution/), necesitas Node.js 24, pnpm, una cuenta de Expo y una membresía de pago de Apple Developer. En tu copia del proyecto, cambia `expo.ios.bundleIdentifier` en [app.json](app/app.json) por un identificador único de tu equipo.
 
 ```powershell
 cd app
-pnpm install
+pnpm install --frozen-lockfile
 pnpm dlx eas-cli login
-pnpm dlx eas-cli build --profile simulator --platform ios   # comprueba que compila, sin credenciales de Apple
-pnpm dlx eas-cli build --profile preview --platform ios     # instalable en tu iPhone registrado
+pnpm dlx eas-cli init
+pnpm dlx eas-cli device:create
+pnpm dlx eas-cli build --platform ios --profile preview
 ```
 
-Para iterar la interfaz sin iPhone: `pnpm web` usa un simulador del módulo nativo en el navegador.
+Registra el iPhone antes de compilar. Luego abre el enlace de instalación en ese dispositivo. El [módulo de transmisión en Swift](app/modules/lancam-stream/ios/) requiere una compilación nativa. Con `pnpm web` puedes simular los controles en el navegador.
 
-## Uso
+## Prueba sin iPhone
 
-1. Abre LanCam en el iPhone.
-2. En OBS: **Fuentes > + > iPhone (LanCam)**. Encuentra el iPhone en tu Wi-Fi por su cuenta; si no aparece, escribe su IP en las propiedades de la fuente.
-3. Para Zoom, Meet o Teams, pulsa **Iniciar cámara virtual** en OBS y elige **OBS Virtual Camera** allá.
-
-El micrófono del iPhone llega como audio de la fuente. Para que otras apps lo escuchen, en OBS pon **Ajustes > Audio > Dispositivo de monitoreo** en *CABLE Input*, deja la fuente en *Monitorear y emitir* en **Propiedades avanzadas de audio** y elige *CABLE Output* como micrófono en la otra app.
-
-### Receptor de línea de comandos (Python)
-
-El receptor `lancam` de `desktop/` hace lo mismo sin abrir OBS (igual usa el driver de la cámara virtual de OBS) y trae el iPhone simulado de las pruebas. Necesita [uv](https://docs.astral.sh/uv/):
+El [receptor en Python y el simulador del iPhone](desktop/) son opcionales. Con [uv](https://docs.astral.sh/uv/) y Python 3.12, ejecuta estos comandos en dos terminales desde la raíz del repositorio. Mantén OBS cerrado. El segundo comando decodifica video sin abrir una cámara virtual ni reproducir el tono de 440 Hz del simulador.
 
 ```powershell
-cd desktop
-uv sync
-uv run lancam                                   # busca el iPhone y publica la cámara virtual
-uv run lancam --audio-device "CABLE Input"      # el micrófono del iPhone queda como «CABLE Output»
-uv run lancam --host 192.168.1.34 --preview     # IP fija y ventana de vista previa
-uv run lancam audio-devices                     # salidas de audio disponibles
+# Terminal 1
+uv run --project desktop lancam fake-phone --no-advertise --fps 60 --bitrate 16
+# Terminal 2
+uv run --project desktop lancam --host 127.0.0.1 --no-vcam --no-audio
 ```
 
-¿Sin iPhone a mano? Simula uno; el plugin de OBS también lo encuentra:
+Para usar el controlador de cámara virtual de OBS, quita `--no-vcam`. Con un iPhone real, quita `--host 127.0.0.1` para buscarlo automáticamente. Usa `uv run --project desktop lancam audio-devices` para ver las salidas de audio.
 
-```powershell
-uv run lancam fake-phone --fps 60 --bitrate 16   # terminal 1
-uv run lancam --host 127.0.0.1 --no-audio         # terminal 2 (o agrega la fuente en OBS)
-```
-
-## Estructura
-
-| Carpeta            | Qué es                                                                          |
-| ------------------ | ------------------------------------------------------------------------------- |
-| `app/`             | App del iPhone: Expo SDK 58 y el módulo nativo en Swift `modules/lancam-stream`. |
-| `obs-plugin/`      | Plugin de fuente para OBS Studio en C: descubrimiento Bonjour, H.264 y audio.   |
-| `desktop/`         | Receptor de Windows en Python (uv): cámara virtual, audio y el iPhone simulado. |
-| `docs/`            | Protocolo de red y el sitio web (GitHub Pages).                                 |
-| `brand/`           | Logo, ícono de la app e imágenes para redes (SVG y el script que los exporta).  |
-| `site/`            | Generador del sitio (inglés y español desde una sola plantilla).                |
-
-## Preguntas frecuentes
-
-**¿Es gratis?** Sí. Licencia MIT, sin anuncios, marcas de agua ni límites de resolución.
-
-**¿Necesito Mac?** No. La app del iPhone se compila en la nube con Expo EAS desde Windows. Para instalarla en tu iPhone necesitas una cuenta de Apple Developer.
-
-**¿Está en la App Store?** Todavía no. LanCam está en desarrollo; por ahora tú mismo la compilas e instalas.
-
-**¿En qué se diferencia de DroidCam, EpocCam o Camo?** Es de código abierto, está hecho solo para la red local y afinado para la latencia: H.264 por hardware sin B-frames, audio sin comprimir y un emisor que descarta cuadros en vez de acumular retraso. Además eliges cualquier lente y micrófono del iPhone.
-
-**¿Es la Cámara de Continuidad para Windows?** Es la misma idea: la Cámara de Continuidad funciona con Mac y LanCam lleva el iPhone como webcam a Windows.
-
-**¿Funciona por USB?** Todavía no; por ahora solo por Wi-Fi.
-
-## Pendiente
-
-- Cámara virtual propia de Windows 11 (`MFCreateVirtualCamera`) para no depender de OBS.
-- HEVC opcional y 4K30 en las cámaras que lo soporten.
-- Conexión por USB.
-
-## Licencia
-
-[MIT](LICENSE) © Nicolas Echeverry
+El iPhone usa VideoToolbox para codificar H.264 sin cuadros B. Cuando la red se congestiona, LanCam descarta cuadros atrasados y pide un nuevo cuadro clave. Consulta el [protocolo de red](docs/protocol.es.md) para ver los formatos y límites de la cola, y la [guía de validación](docs/validation.es.md) para medir la latencia con OBS y un iPhone real.

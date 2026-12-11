@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { LanCam, type Camera, type Microphone, type StreamStatus } from '../../modules/lancam-stream';
+import { LanguagePicker, micName, useLanguage } from '../language';
 import { cameraSupports, QUALITIES } from '../quality';
 import type { Settings } from '../settings';
 import { color, space, type } from '../theme';
@@ -10,14 +11,13 @@ import { OptionRow, Sheet } from './Sheet';
 
 export type Panel = 'quality' | 'mic';
 
-const mics: Record<Microphone['kind'], [IconName, string]> = {
-  bluetooth: ['bluetooth', 'Bluetooth'],
-  builtIn: ['mic-outline', 'Micrófono del iPhone'],
-  wired: ['headset-outline', 'De cable'],
-  usb: ['radio-outline', 'USB o receptor inalámbrico'],
-  other: ['mic-outline', 'Externo'],
+const icons: Record<Microphone['kind'], IconName> = {
+  bluetooth: 'bluetooth',
+  builtIn: 'mic-outline',
+  wired: 'headset-outline',
+  usb: 'radio-outline',
+  other: 'mic-outline',
 };
-const heat = { nominal: 'Normal', fair: 'Moderada', serious: 'Alta', critical: 'Crítica' };
 
 export function StreamOptions({
   panel,
@@ -34,12 +34,13 @@ export function StreamOptions({
   settings: Settings;
   change: (patch: Partial<Settings>) => void;
 }) {
+  const { t } = useLanguage();
   function choose(patch: Partial<Settings>) {
     change(patch);
     close();
   }
   return (
-    <Sheet visible title={panel === 'quality' ? 'Calidad de video' : 'Micrófono'} onClose={close}>
+    <Sheet visible title={panel === 'quality' ? t.videoQuality : t.mic} onClose={close}>
       {panel === 'quality' ? (
         QUALITIES.map((q) => {
           const supported = cameraSupports(camera, q);
@@ -48,7 +49,7 @@ export function StreamOptions({
               key={q.id}
               icon={q.fps > 30 ? 'flash-outline' : q.height === 720 ? 'leaf-outline' : 'videocam-outline'}
               title={`${q.label} fps`}
-              detail={supported ? q.detail : 'No disponible con este lente.'}
+              detail={supported ? t[q.detail] : t.unsupported}
               selected={q.id === settings.quality}
               disabled={!supported}
               onPress={() => choose({ quality: q.id })}
@@ -59,17 +60,17 @@ export function StreamOptions({
         <>
           <OptionRow
             icon="swap-horizontal-outline"
-            title="Automático"
-            detail="Usa la entrada que elija el iPhone."
+            title={t.auto}
+            detail={t.autoMic}
             selected={!settings.microphoneId}
             onPress={() => choose({ microphoneId: null })}
           />
           {microphones.map((m) => (
             <OptionRow
               key={m.id}
-              icon={mics[m.kind][0]}
-              title={m.name}
-              detail={mics[m.kind][1]}
+              icon={icons[m.kind]}
+              title={micName(m, t)}
+              detail={m.kind === 'bluetooth' ? 'Bluetooth' : t[m.kind]}
               selected={m.id === settings.microphoneId}
               onPress={() => choose({ microphoneId: m.id })}
             />
@@ -80,8 +81,8 @@ export function StreamOptions({
   );
 }
 
-export function metrics(status: StreamStatus) {
-  return `${status.fps} fps   ·   ${(status.kbps / 1000).toFixed(1).replace('.', ',')} Mbps`;
+export function metrics(status: StreamStatus, language: string) {
+  return `${status.fps} fps   ·   ${(status.kbps / 1000).toFixed(1).replace('.', language === 'es' ? ',' : '.')} Mbps`;
 }
 
 export function ConnectionDetails({
@@ -93,34 +94,32 @@ export function ConnectionDetails({
   paused: boolean;
   status: StreamStatus | null;
 }) {
+  const { t, language } = useLanguage();
   const live = !paused && status?.state === 'streaming';
   const ip = status ? status.ip : LanCam.getLocalAddress();
   return (
-    <Sheet visible title={live ? 'Transmisión' : 'Conectar con OBS'} onClose={close}>
+    <Sheet visible title={live ? t.stream : t.connect} onClose={close}>
+      <LanguagePicker />
       {live ? (
         <>
-          <Detail label="PC conectado" value={status.client ?? '—'} />
-          <Detail label="Video" value={metrics(status)} />
-          <Detail label="Descartes del último segundo" value={String(status.dropped)} />
-          <Detail label="Temperatura" value={heat[status.thermal]} />
+          <Detail label={t.pc} value={status.client ?? '—'} />
+          <Detail label={t.video} value={metrics(status, language)} />
+          <Detail label={t.drops} value={String(status.dropped)} />
+          <Detail label={t.temperature} value={t[status.thermal]} />
         </>
       ) : (
         <View style={styles.steps}>
-          {paused && <Text style={type.headline}>Reanuda la transmisión para conectar el PC.</Text>}
-          <Text style={type.body}>Conecta el iPhone a la misma red que el PC.</Text>
-          <Text style={type.body}>En OBS, ve a Fuentes, pulsa + y elige iPhone (LanCam).</Text>
-          <Text style={type.body}>Para usarla en videollamadas, pulsa Iniciar cámara virtual en OBS.</Text>
-          {ip && (
-            <Text style={type.callout}>
-              Si el iPhone no aparece, ingresa estos datos en las propiedades de la fuente.
-            </Text>
-          )}
+          {paused && <Text style={type.headline}>{t.resumeHelp}</Text>}
+          <Text style={type.body}>{t.wifiHelp}</Text>
+          <Text style={type.body}>{t.obsHelp}</Text>
+          <Text style={type.body}>{t.virtualHelp}</Text>
+          {ip && <Text style={type.callout}>{t.ipHelp}</Text>}
         </View>
       )}
       {ip && (
         <>
-          <Detail label="IP del iPhone" value={ip} />
-          <Detail label="Puerto" value={String(status?.port ?? PORT)} />
+          <Detail label={t.ip} value={ip} />
+          <Detail label={t.port} value={String(status?.port ?? PORT)} />
         </>
       )}
     </Sheet>

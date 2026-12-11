@@ -112,27 +112,13 @@ final class StreamEngine: NSObject {
       }
       return [
         "id": device.uniqueID,
-        "name": shortName(device),
+        "name": device.localizedName,
         "lens": lens(device),
         "position": position,
         "supports1080p30": bestFormat(device, width: 1920, height: 1080, fps: 30) != nil,
         "supports1080p60": bestFormat(device, width: 1920, height: 1080, fps: 60) != nil,
         "supports4k30": bestFormat(device, width: 3840, height: 2160, fps: 30) != nil,
       ]
-    }
-  }
-
-  /// Short Spanish labels; the UI section title already says "Cámara".
-  private static func shortName(_ device: AVCaptureDevice) -> String {
-    if device.position == .front { return "Frontal" }
-    switch device.deviceType {
-    case .builtInWideAngleCamera: return "Principal"
-    case .builtInUltraWideCamera: return "Ultra gran angular"
-    case .builtInTelephotoCamera: return "Teleobjetivo"
-    case .builtInDualCamera: return "Doble (cambia sola)"
-    case .builtInDualWideCamera: return "Doble gran angular (cambia sola)"
-    case .builtInTripleCamera: return "Triple (cambia sola)"
-    default: return device.localizedName
     }
   }
 
@@ -312,7 +298,7 @@ final class StreamEngine: NSObject {
   private func configureCamera(_ newConfig: StreamConfig) throws {
     let device = try resolveCamera(newConfig.cameraId)
     guard let format = Self.bestFormat(device, width: newConfig.width, height: newConfig.height, fps: newConfig.fps) else {
-      throw LanCamError.camera("Esta cámara no graba en \(newConfig.height)p a \(newConfig.fps) fps.")
+      throw LanCamError.camera("LC_FORMAT")
     }
 
     session.beginConfiguration()
@@ -323,7 +309,7 @@ final class StreamEngine: NSObject {
       if let old = videoInput { session.removeInput(old) }
       guard session.canAddInput(input) else {
         if let old = videoInput, session.canAddInput(old) { session.addInput(old) }
-        throw LanCamError.camera("No pude usar esa cámara.")
+        throw LanCamError.camera("LC_CAMERA")
       }
       session.addInput(input)
       videoInput = input
@@ -352,7 +338,7 @@ final class StreamEngine: NSObject {
       if !session.outputs.contains(videoOutput), session.canAddOutput(videoOutput) { session.addOutput(videoOutput) }
       if !session.outputs.contains(audioOutput), session.canAddOutput(audioOutput) { session.addOutput(audioOutput) }
       guard session.outputs.contains(videoOutput), session.outputs.contains(audioOutput), audioInput != nil else {
-        throw LanCamError.camera("No pude activar la cámara y el micrófono.")
+        throw LanCamError.camera("LC_CAPTURE")
       }
       outputsReady = true
     }
@@ -379,7 +365,7 @@ final class StreamEngine: NSObject {
     if let id, let device = AVCaptureDevice(uniqueID: id) { return device }
     if let back = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back) { return back }
     if let any = AVCaptureDevice.default(for: .video) { return any }
-    throw LanCamError.camera("No encontré ninguna cámara.")
+    throw LanCamError.camera("LC_NO_CAMERA")
   }
 
   static func bestFormat(_ device: AVCaptureDevice, width: Int, height: Int, fps: Int) -> AVCaptureDevice.Format? {
@@ -435,7 +421,7 @@ final class StreamEngine: NSObject {
       try audioSession.setPreferredIOBufferDuration(0.005)  // 5 ms hardware buffers
       try audioSession.setActive(true)
     } catch {
-      throw LanCamError.microphone("No pude preparar el micrófono: \(error.localizedDescription)")
+      throw LanCamError.microphone("LC_MIC")
     }
     audioSessionReady = true
   }
@@ -448,7 +434,7 @@ final class StreamEngine: NSObject {
     }
     let parts = id.split(separator: "|", maxSplits: 1).map(String.init)
     guard let uid = parts.first, let port = audioSession.availableInputs?.first(where: { $0.uid == uid }) else {
-      throw LanCamError.microphone("Ese micrófono ya no está conectado.")
+      throw LanCamError.microphone("LC_MIC_MISSING")
     }
     do {
       try audioSession.setPreferredInput(port)
@@ -459,7 +445,7 @@ final class StreamEngine: NSObject {
         try port.setPreferredDataSource(source)
       }
     } catch {
-      throw LanCamError.microphone("No pude cambiar al micrófono elegido: \(error.localizedDescription)")
+      throw LanCamError.microphone("LC_MIC")
     }
   }
 
@@ -566,10 +552,10 @@ final class StreamEngine: NSObject {
 
   private static func builtInMicName(_ source: AVAudioSessionDataSourceDescription) -> String {
     switch source.orientation {
-    case .bottom?: return "Inferior"
-    case .front?: return "Frontal"
-    case .back?: return "Trasero"
-    case .top?: return "Superior"
+    case .bottom?: return "bottom"
+    case .front?: return "front"
+    case .back?: return "back"
+    case .top?: return "top"
     default: return source.dataSourceName
     }
   }

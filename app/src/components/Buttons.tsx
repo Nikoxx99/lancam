@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useLanguage } from '../language';
 import { color, radius, size, space, type } from '../theme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -28,10 +29,11 @@ export function RoundButton({
 }
 
 export function ShutterButton({ paused, onPress }: { paused: boolean; onPress: () => void }) {
+  const { t } = useLanguage();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={paused ? 'Reanudar la transmisión' : 'Pausar la transmisión'}
+      accessibilityLabel={paused ? t.resume : t.pause}
       onPress={onPress}
       style={({ pressed }) => [styles.ring, pressed && styles.pressed]}
     >

@@ -10,280 +10,309 @@ from __future__ import annotations
 import hashlib
 import html
 import json
-from datetime import date
+import re
 from pathlib import Path
+from urllib.parse import urljoin
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs"
 BASE = "https://nikoxx99.github.io/lancam/"
 REPO = "https://github.com/Nikoxx99/lancam"
 
-INSTALLER = f"{REPO}/releases/latest/download/lancam-obs-windows-x64.exe"
-
-GITHUB_ICON = (
-    '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 '
-    "2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13"
-    "-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64"
-    "-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 "
-    "1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 "
-    '1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>'
+APP_VERSION = "0.3.0"
+PLUGIN_VERSION = "0.2.0"
+TAG = f"obs-v{PLUGIN_VERSION}"
+RELEASE = f"{REPO}/releases/tag/{TAG}"
+DOWNLOAD = f"{REPO}/releases/download/{TAG}/lancam-obs-windows-x64"
+INSTALLER = f"{DOWNLOAD}.exe"
+ZIP = f"{DOWNLOAD}.zip"
+LICENSE = f"{REPO}/blob/main/LICENSE"
+DOWNLOAD_ICON = (
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
+    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    '<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>'
 )
 
 COPY = {
     "en": {
         "lang": "en",
         "path": "",
-        "title": "LanCam: use your iPhone as a 1080p60 webcam for Windows over Wi-Fi",
+        "title": "iPhone webcam for OBS Studio on Windows | LanCam",
         "description": (
-            "Turn your iPhone into a low-latency 1080p 60 fps webcam and microphone for your Windows PC over "
-            "local Wi-Fi. Pick any lens and any mic. Free and open source."
+            "Use your iPhone as a webcam and microphone in OBS Studio over Wi-Fi. Download the Windows x64 plugin "
+            "and set up video calls with OBS Virtual Camera."
         ),
         "og_locale": "en_US",
+        "image_alt": "LanCam for iPhone, Windows and OBS Studio",
+        "skip": "Skip to content",
         "nav_how": "How it works",
         "nav_setup": "Set up",
-        "nav_faq": "FAQ",
+        "nav_faq": "Troubleshooting",
         "nav_lang": "Español",
-        "h1": "Your iPhone is the best webcam you already own.",
+        "h1": "Use your iPhone as a webcam for Windows",
         "lede": (
-            "LanCam streams its camera and microphone to your Windows PC over Wi-Fi in 1080p at 60 fps, "
-            "with almost no delay. Free and open source."
+            "The LanCam iPhone app sends video and audio to OBS Studio over Wi-Fi. "
+            "Stream in 1080p at up to 60 fps on supported cameras."
         ),
-        "cta_primary": "Get it on GitHub",
-        "cta_secondary": "How it works",
+        "cta_primary": "Download OBS plugin",
+        "cta_secondary": "Setup guide",
+        "download_note": "Windows x64 · OBS Studio 32+ · Unsigned EXE",
+        "release": "Release notes and SHA-256",
+        "build_anchor": "#build-the-iphone-app",
+        "guide": "iPhone build guide",
         "live": "Live",
         "you": "You",
-        "lens_h": "Every lens, one tap.",
+        "lens_h": "Frame the room or fill the screen",
         "lens_p": (
-            "Ultra wide to show the whole room, telephoto for a tight shot, the front camera to see yourself "
-            "while you talk. Switch in the middle of a call without dropping it."
+            "Switch to the ultra wide lens for a group shot or move in with the telephoto lens. "
+            "LanCam shows the cameras available on your iPhone."
         ),
         "lens_chips": ["Main", "Ultra wide", "Telephoto"],
         "camera": "Camera",
         "connected": "Connected to your PC",
-        "stream_caption": "60 fps · 15.8 Mbps",
         "pause": "Pause",
-        "mic_h": "The right mic for the moment.",
+        "mic_h": "Bring your voice into the mix",
         "mic_p": (
-            "The iPhone's bottom, front or back mic, your AirPods or a wired headset. Your voice reaches the PC "
-            "uncompressed, so it sounds like you, not like a call."
+            "Choose the iPhone mic or a connected headset. The audio appears in the OBS mixer "
+            "alongside your other sources, ready for recording or streaming."
         ),
         "mic_chips": ["Bottom", "Front", "AirPods"],
         "microphone": "Microphone",
-        "lat_h": "Obsessed with latency.",
+        "lat_h": "Keep up with the action",
         "lat_p": (
-            "Frames go from the sensor to the hardware encoder without a single copy. When the Wi-Fi chokes, "
-            "LanCam drops frames instead of falling behind, so the call always shows the present."
+            "The iPhone encodes video in hardware. When Wi-Fi slows down, LanCam drops late frames "
+            "and lowers the bitrate to keep the live view close to real time."
         ),
-        "nodes": ["Sensor", "Encoder", "Wi-Fi", "Decoder", "Webcam"],
         "stats": [
-            ("1080p60", "H.264 hardware encoding"),
-            ("~5 ms", "on the PC, packet to webcam"),
-            ("0 ms", "audio codec delay: raw 48 kHz PCM"),
+            ("H.264", "Hardware encoding"),
+            ("16:9", "Landscape video"),
+            ("48 kHz", "Mono PCM audio"),
         ],
-        "apps_h": "Works wherever a webcam does.",
+        "apps_h": "Take your OBS scene into a call",
         "apps_p": (
-            "LanCam is a source in OBS, and OBS's virtual camera takes it to Zoom, Google Meet, Teams and Discord "
-            "like any other webcam."
+            "Click Start Virtual Camera in OBS, then choose OBS Virtual Camera in your meeting app. "
+            "It carries video only. Keep your PC microphone or route the iPhone audio separately."
         ),
-        "setup_h": "Set up in three steps",
+        "mic_link": "Use the iPhone mic in calls",
+        "setup_h": "Set up LanCam in OBS Studio",
         "steps": [
             (
-                "Prepare the PC",
-                "Close OBS Studio 32 or later, open the installer and confirm. Open OBS again to add your iPhone.",
-                None,
+                "Install the plugin",
+                (
+                    f"Close OBS Studio 32+ on Windows x64. Check the unsigned LanCam {PLUGIN_VERSION} installer "
+                    "against the release SHA-256, then run it. For the ZIP, extract the files and run install.ps1."
+                ),
             ),
             (
-                "Install the iPhone app",
-                "Built in the cloud with Expo EAS, so you don't need a Mac. Requires iOS 17 or later.",
-                "cd app\npnpm install\npnpm dlx eas-cli build -p ios --profile preview",
+                "Prepare your iPhone",
+                (
+                    f"On iOS 17 or later, install LanCam {APP_VERSION} through TestFlight with an invitation or "
+                    "build it from source. Allow camera, microphone and local network access. "
+                    "English is the default. Tap the connection status to switch to Spanish."
+                ),
             ),
             (
-                "Connect",
-                "Open LanCam on the iPhone and add the iPhone (LanCam) source in OBS. It finds the phone on your Wi-Fi by itself.",
-                "OBS > Sources > + > iPhone (LanCam)\nOBS > Start Virtual Camera",
+                "Add the source",
+                (
+                    "Keep LanCam open on the same trusted network as your PC. The stream is unencrypted. Reopen OBS and choose Sources → + → "
+                    "iPhone (LanCam). Select your phone and check the preview and the audio meter."
+                ),
             ),
         ],
-        "faq_h": "Questions",
+        "faq_h": "Connection and audio troubleshooting",
         "faq": [
             (
-                "What is LanCam?",
-                "LanCam is a free, open-source app that turns an iPhone into a wireless webcam and microphone for "
-                "Windows. The iPhone app captures and encodes the video in hardware and sends it over your local "
-                "Wi-Fi; a plugin for OBS Studio receives it, and OBS's virtual camera makes it a webcam that any app "
-                "can use.",
+                "discovery",
+                "OBS can’t find my iPhone",
+                (
+                    "In the source properties, click Search for iPhones. If Bonjour discovery fails, tap the status "
+                    "in LanCam and enter the address under iPhone IP in OBS. Use TCP port 8547. "
+                    "Guest Wi-Fi may block connections between devices even with a manual IP."
+                ),
             ),
             (
-                "Is LanCam free?",
-                "Yes. It is open source under the MIT license, with no ads, watermarks or resolution limits.",
+                "audio",
+                "I see video but hear no audio in OBS",
+                (
+                    "Enable Use the iPhone microphone in the source properties, check the microphone permission "
+                    "on the iPhone and unmute the source in the OBS mixer. Speak and watch the meter before recording."
+                ),
             ),
             (
-                "Do I need a Mac to install it?",
-                "No. The iPhone app is built in the cloud with Expo EAS from Windows. Installing it on your own "
-                "iPhone requires an Apple Developer account.",
+                "calls",
+                "I want to use my iPhone mic in a call",
+                (
+                    "With VB-CABLE installed, open Settings → Audio in OBS and set Monitoring Device to CABLE Input. "
+                    "In Advanced Audio Properties, set LanCam to Monitoring Enabled (Monitor and Output in older versions). "
+                    "Choose CABLE Output as the microphone in Zoom, Google Meet, Teams or Discord."
+                ),
             ),
             (
-                "Is it on the App Store?",
-                "Not yet. LanCam is in early development; for now you build and install the app yourself.",
+                "quality",
+                "Video stutters or 60 fps is unavailable",
+                (
+                    "Try 1080p at 30 fps for calls or 720p at 30 fps to reduce network use. "
+                    "1080p at 60 fps depends on the lens. For a steadier connection, connect the PC by Ethernet "
+                    "and use 5 GHz Wi-Fi on the iPhone."
+                ),
             ),
             (
-                "Which resolutions and frame rates does it support?",
-                "720p at 30 fps, 1080p at 30 fps and 1080p at 60 fps, depending on the camera you pick.",
-            ),
-            (
-                "How is it different from DroidCam, EpocCam or Camo?",
-                "LanCam is open source, built only for the local network and tuned for latency: hardware H.264 "
-                "without B-frames, uncompressed audio, and a sender that drops frames instead of building up delay. "
-                "You can also pick any of the iPhone's lenses and microphones.",
-            ),
-            (
-                "Is this like Apple's Continuity Camera?",
-                "Similar idea, different platform. Continuity Camera works with Macs; LanCam brings the iPhone-as-webcam "
-                "experience to Windows PCs.",
-            ),
-            (
-                "Does it work over USB?",
-                "Not yet. Today it works over Wi-Fi, with the iPhone and the PC on the same network. A wired PC and "
-                "5 GHz or 6 GHz Wi-Fi give the best results.",
-            ),
-            (
-                "Which apps can use it?",
-                "Any Windows app that lets you choose a webcam: Zoom, Google Meet, Microsoft Teams, Discord, OBS "
-                "Studio, Slack and browsers.",
+                "install",
+                "The source is missing after installation",
+                (
+                    "Close OBS completely, check that you have OBS Studio 32 or later for Windows x64 and run "
+                    "the installer again. In PowerShell, run Get-FileHash .\\lancam-obs-windows-x64.exe in the "
+                    "download folder before installing. Compare the hash with the one on GitHub."
+                ),
             ),
         ],
-        "footer_made": "Open source under the MIT license.",
+        "footer_made": "Free and open source under the MIT license.",
         "footer_protocol": "Protocol",
-        "footer_llms": "llms.txt",
+        "footer_nav": "Resources",
     },
     "es": {
         "lang": "es",
         "path": "es/",
-        "title": "LanCam: usa tu iPhone como webcam 1080p60 para Windows por Wi-Fi",
+        "title": "Tu iPhone como webcam en OBS Studio para Windows | LanCam",
         "description": (
-            "Convierte tu iPhone en una webcam y un micrófono de baja latencia para tu PC con Windows, en 1080p "
-            "a 60 fps por tu Wi-Fi. Elige cualquier lente y cualquier micrófono. Gratis y de código abierto."
+            "Usa tu iPhone como cámara web y micrófono en OBS Studio por Wi-Fi. Descarga el plugin para "
+            "Windows x64 y configura la cámara virtual de OBS para tus llamadas."
         ),
         "og_locale": "es_CO",
+        "image_alt": "LanCam para iPhone, Windows y OBS Studio",
+        "skip": "Saltar al contenido",
         "nav_how": "Cómo funciona",
         "nav_setup": "Instalación",
-        "nav_faq": "Preguntas",
+        "nav_faq": "Ayuda",
         "nav_lang": "English",
-        "h1": "Tu iPhone es la mejor webcam que ya tienes.",
+        "h1": "Usa tu iPhone como webcam en Windows",
         "lede": (
-            "LanCam transmite su cámara y su micrófono a tu PC con Windows por Wi-Fi, en 1080p a 60 fps y casi "
-            "sin retraso. Gratis y de código abierto."
+            "La app LanCam para iPhone envía video y audio a OBS Studio por Wi-Fi. "
+            "Transmite hasta en 1080p a 60 fps con cámaras compatibles."
         ),
-        "cta_primary": "Descárgalo en GitHub",
-        "cta_secondary": "Cómo funciona",
+        "cta_primary": "Descargar plugin OBS",
+        "cta_secondary": "Cómo instalarlo",
+        "download_note": "Windows x64 · OBS Studio 32+ · EXE sin firma",
+        "release": "Notas de la versión y SHA-256",
+        "build_anchor": "#compila-la-app-para-iphone",
+        "guide": "Guía para compilar la app",
         "live": "En vivo",
         "you": "Tú",
-        "lens_h": "Todas las lentes, a un toque.",
+        "lens_h": "Del plano general al primer plano",
         "lens_p": (
-            "Ultra gran angular para mostrar todo el cuarto, teleobjetivo para un plano cerrado y la frontal para "
-            "verte mientras hablas. Cambia en plena llamada sin cortarla."
+            "Usa el ultra gran angular para que todos salgan en la toma o acércate con el teleobjetivo. "
+            "LanCam te muestra las cámaras disponibles en tu iPhone."
         ),
         "lens_chips": ["Principal", "Ultra gran angular", "Teleobjetivo"],
         "camera": "Cámara",
         "connected": "Conectado al PC",
-        "stream_caption": "60 fps · 15,8 Mbps",
         "pause": "Pausar",
-        "mic_h": "El micrófono justo para cada momento.",
+        "mic_h": "Tu voz en la mezcla de OBS",
         "mic_p": (
-            "El micrófono inferior, frontal o trasero del iPhone, tus AirPods o unos audífonos con cable. Tu voz "
-            "llega al PC sin comprimir: suena a ti, no a llamada."
+            "Elige el micrófono del iPhone o el de tus audífonos. El audio aparece junto a tus otras fuentes "
+            "en el mezclador de OBS, listo para grabar o transmitir."
         ),
         "mic_chips": ["Inferior", "Frontal", "AirPods"],
         "microphone": "Micrófono",
-        "lat_h": "Obsesionados con la latencia.",
+        "lat_h": "Sigue el ritmo de la escena",
         "lat_p": (
-            "Cada cuadro va del sensor al codificador por hardware sin una sola copia. Si el Wi-Fi se congestiona, "
-            "LanCam descarta cuadros en vez de atrasarse, así la llamada siempre muestra el presente."
+            "El iPhone codifica el video por hardware. Si el Wi-Fi se congestiona, LanCam descarta cuadros "
+            "atrasados y reduce la tasa de video para que la imagen se mantenga al día."
         ),
-        "nodes": ["Sensor", "Codificador", "Wi-Fi", "Decodificador", "Webcam"],
         "stats": [
-            ("1080p60", "codificación H.264 por hardware"),
-            ("~5 ms", "en el PC, del paquete a la webcam"),
-            ("0 ms", "de retraso por códec de audio: PCM a 48 kHz"),
+            ("H.264", "Codificación por hardware"),
+            ("16:9", "Video horizontal"),
+            ("48 kHz", "Audio PCM mono"),
         ],
-        "apps_h": "Funciona donde funcione una webcam.",
+        "apps_h": "Lleva tu escena de OBS a la llamada",
         "apps_p": (
-            "LanCam es una fuente de OBS, y la cámara virtual de OBS la lleva a Zoom, Google Meet, Teams y Discord "
-            "como cualquier webcam."
+            "Pulsa Iniciar cámara virtual en OBS y elige OBS Virtual Camera en tu aplicación de llamadas. "
+            "La cámara virtual solo envía video. Puedes usar el micrófono del PC o enviar el audio del iPhone por separado."
         ),
-        "setup_h": "Instálalo en tres pasos",
+        "mic_link": "Usar el micrófono del iPhone en llamadas",
+        "setup_h": "Configura LanCam en OBS Studio",
         "steps": [
             (
-                "Prepara el PC",
-                "Cierra OBS Studio 32 o posterior, abre el instalador y confirma. Vuelve a abrir OBS para agregar el iPhone.",
-                None,
+                "Instala el plugin",
+                (
+                    f"Cierra OBS Studio 32 o superior en Windows x64. El instalador de LanCam {PLUGIN_VERSION} viene "
+                    "sin firma. Verifica su SHA-256 en GitHub y ejecútalo. Si usas el ZIP, descomprímelo y ejecuta install.ps1."
+                ),
             ),
             (
-                "Instala la app del iPhone",
-                "Se compila en la nube con Expo EAS, así que no necesitas Mac. Requiere iOS 17 o superior.",
-                "cd app\npnpm install\npnpm dlx eas-cli build -p ios --profile preview",
+                "Prepara tu iPhone",
+                (
+                    f"En iOS 17 o superior, instala LanCam {APP_VERSION} con una invitación de TestFlight o compila "
+                    "la app. Permite el acceso a la cámara, al micrófono y a la red local. "
+                    "La app abre en inglés. Toca el estado de conexión para cambiar a español."
+                ),
             ),
             (
-                "Conéctalos",
-                "Abre LanCam en el iPhone y agrega la fuente iPhone (LanCam) en OBS. Encuentra el teléfono en tu Wi-Fi por su cuenta.",
-                "OBS > Fuentes > + > iPhone (LanCam)\nOBS > Iniciar cámara virtual",
+                "Agrega la fuente",
+                (
+                    "Usa la misma red de confianza en ambos equipos. La transmisión va sin cifrar. Deja LanCam abierta. Abre OBS y elige Fuentes → + → iPhone (LanCam). "
+                    "Selecciona tu iPhone y revisa la vista previa y el medidor de audio."
+                ),
             ),
         ],
-        "faq_h": "Preguntas",
+        "faq_h": "Problemas de conexión y audio",
         "faq": [
             (
-                "¿Qué es LanCam?",
-                "LanCam es una app gratis y de código abierto que convierte el iPhone en una webcam y un micrófono "
-                "inalámbricos para Windows. La app del iPhone captura y codifica el video por hardware y lo envía por "
-                "tu Wi-Fi; un plugin de OBS Studio lo recibe y la cámara virtual de OBS lo vuelve una webcam que "
-                "cualquier app puede usar.",
+                "discovery",
+                "OBS no encuentra mi iPhone",
+                (
+                    "Pulsa Buscar iPhones en las propiedades de la fuente. Si falla la detección por Bonjour, "
+                    "toca el estado en LanCam y escribe la dirección en IP del iPhone en OBS. Usa el puerto TCP 8547. "
+                    "Una red de invitados puede bloquear la conexión entre dispositivos incluso si escribes la IP."
+                ),
             ),
             (
-                "¿LanCam es gratis?",
-                "Sí. Es de código abierto con licencia MIT, sin anuncios, marcas de agua ni límites de resolución.",
+                "audio",
+                "Veo video en OBS pero no escucho el audio",
+                (
+                    "Activa Usar el micrófono del iPhone en las propiedades de la fuente. Revisa el permiso del "
+                    "micrófono en el iPhone y activa el sonido de la fuente en el mezclador de OBS. "
+                    "Habla y revisa el medidor antes de grabar."
+                ),
             ),
             (
-                "¿Necesito un Mac para instalarlo?",
-                "No. La app del iPhone se compila en la nube con Expo EAS desde Windows. Para instalarla en tu iPhone "
-                "necesitas una cuenta de Apple Developer.",
+                "calls",
+                "Necesito el micrófono del iPhone en la llamada",
+                (
+                    "Con VB-CABLE instalado, abre Ajustes → Audio en OBS y elige CABLE Input como dispositivo de "
+                    "monitorización de audio. En Propiedades de audio avanzadas, elige Monitorización activada "
+                    "para LanCam. En versiones anteriores, usa la opción que combina monitorización y salida. "
+                    "En Zoom, Google Meet, Teams o Discord, selecciona CABLE Output como micrófono."
+                ),
             ),
             (
-                "¿Está en la App Store?",
-                "Todavía no. LanCam está en desarrollo; por ahora tú mismo compilas e instalas la app.",
+                "quality",
+                "El video se corta o no aparecen los 60 fps",
+                (
+                    "Prueba 1080p a 30 fps para llamadas o 720p a 30 fps para consumir menos datos. "
+                    "Los 1080p a 60 fps dependen de la lente. Para mejorar la conexión, conecta el PC por cable "
+                    "Ethernet y usa Wi-Fi de 5 GHz en el iPhone."
+                ),
             ),
             (
-                "¿Qué resoluciones y fps soporta?",
-                "720p a 30 fps, 1080p a 30 fps y 1080p a 60 fps, según la cámara que elijas.",
-            ),
-            (
-                "¿En qué se diferencia de DroidCam, EpocCam o Camo?",
-                "LanCam es de código abierto, está hecho solo para la red local y está afinado para la latencia: "
-                "H.264 por hardware sin B-frames, audio sin comprimir y un emisor que descarta cuadros en vez de "
-                "acumular retraso. Además puedes elegir cualquier lente y micrófono del iPhone.",
-            ),
-            (
-                "¿Es como la Cámara de Continuidad de Apple?",
-                "Es la misma idea en otra plataforma. La Cámara de Continuidad funciona con Mac; LanCam lleva la "
-                "experiencia de usar el iPhone como webcam a los PC con Windows.",
-            ),
-            (
-                "¿Funciona por USB?",
-                "Todavía no. Hoy funciona por Wi-Fi, con el iPhone y el PC en la misma red. El PC por cable y el Wi-Fi "
-                "de 5 GHz o 6 GHz dan el mejor resultado.",
-            ),
-            (
-                "¿Qué apps lo pueden usar?",
-                "Cualquier app de Windows que te deje elegir la webcam: Zoom, Google Meet, Microsoft Teams, Discord, "
-                "OBS Studio, Slack y los navegadores.",
+                "install",
+                "La fuente no aparece después de instalar el plugin",
+                (
+                    "Cierra OBS por completo, revisa que tengas OBS Studio 32 o superior para Windows x64 y vuelve "
+                    "a instalar el plugin. Antes de instalarlo, abre PowerShell en la carpeta de descargas, ejecuta "
+                    "Get-FileHash .\\lancam-obs-windows-x64.exe y compara el resultado con el SHA-256 de GitHub."
+                ),
             ),
         ],
-        "footer_made": "Código abierto con licencia MIT.",
+        "footer_made": "Gratis y de código abierto con licencia MIT.",
         "footer_protocol": "Protocolo",
-        "footer_llms": "llms.txt",
+        "footer_nav": "Recursos",
     },
 }
 
 CSS_VERSION = hashlib.sha256((OUT / "site.css").read_bytes()).hexdigest()[:10]
 
+STEPS = ("plugin", "ios", "connect")
 APPS = ["Zoom", "Google Meet", "Microsoft Teams", "Discord", "OBS Studio", "Slack"]
 
 
@@ -293,75 +322,122 @@ def esc(text: str) -> str:
 
 def json_ld(c: dict) -> str:
     url = BASE + c["path"]
+    software = {
+        "@type": "SoftwareApplication",
+        "applicationCategory": "MultimediaApplication",
+        "license": LICENSE,
+        "isAccessibleForFree": True,
+        "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+    }
     graph = [
         {
-            "@type": "SoftwareApplication",
-            "name": "LanCam",
+            "@type": "WebPage",
+            "@id": url,
+            "name": c["title"],
             "url": url,
             "description": c["description"],
-            "applicationCategory": "MultimediaApplication",
-            "applicationSubCategory": "Webcam",
-            "operatingSystem": "iOS 17+, Windows 10, Windows 11",
             "inLanguage": c["lang"],
             "image": BASE + "og.png",
-            "license": "https://opensource.org/licenses/MIT",
-            "isAccessibleForFree": True,
-            "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
-            "featureList": [
-                "1080p 60 fps video",
-                "Hardware H.264 encoding with low-latency rate control",
-                "Camera lens selector",
-                "Microphone selector",
-                "Uncompressed 48 kHz audio",
-                "Automatic discovery with Bonjour",
-                "Windows virtual camera",
-            ],
-            "author": {"@type": "Person", "name": "Nicolas Echeverry", "url": "https://github.com/Nikoxx99"},
+            "about": [{"@id": BASE + "#ios"}, {"@id": BASE + "#plugin"}],
+            "hasPart": {"@id": url + "#setup"},
+        },
+        {
+            **software,
+            "@id": BASE + "#ios",
+            "name": "LanCam",
+            "operatingSystem": "iOS 17+",
+            "softwareVersion": APP_VERSION,
+            "inLanguage": ["en", "es"],
+            "image": BASE + "icon-512.png",
+            "url": BASE + "#ios",
+        },
+        {
+            **software,
+            "@id": BASE + "#plugin",
+            "name": "LanCam for OBS Studio",
+            "operatingSystem": "Windows x64",
+            "softwareRequirements": "OBS Studio 32+",
+            "softwareVersion": PLUGIN_VERSION,
+            "downloadUrl": [INSTALLER, ZIP],
+            "releaseNotes": RELEASE,
+            "url": RELEASE,
         },
         {
             "@type": "SoftwareSourceCode",
             "name": "LanCam",
             "codeRepository": REPO,
             "programmingLanguage": ["Swift", "TypeScript", "C", "Python"],
-            "license": "https://opensource.org/licenses/MIT",
+            "license": LICENSE,
+            "targetProduct": [{"@id": BASE + "#ios"}, {"@id": BASE + "#plugin"}],
         },
         {
-            "@type": "FAQPage",
-            "mainEntity": [
-                {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}}
-                for q, a in c["faq"]
+            "@type": "HowTo",
+            "@id": url + "#setup",
+            "name": c["setup_h"],
+            "inLanguage": c["lang"],
+            "step": [
+                {
+                    "@type": "HowToStep",
+                    "name": title,
+                    "text": body,
+                    "url": url + "#" + anchor,
+                }
+                for anchor, (title, body) in zip(STEPS, c["steps"], strict=True)
             ],
         },
     ]
-    return json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False, indent=1)
+    return json.dumps(
+        {"@context": "https://schema.org", "@graph": graph},
+        ensure_ascii=False,
+        indent=1,
+    )
 
 
 def page(c: dict) -> str:
     url = BASE + c["path"]
     up = "../" if c["path"] else ""
     other = COPY["es" if c["lang"] == "en" else "en"]
-    chips = lambda items: "".join(f'<span class="chip">{esc(x)}</span>' for x in items)  # noqa: E731
-    stats = "".join(f"<div class=\"stat\"><strong>{esc(a)}</strong><span>{esc(b)}</span></div>" for a, b in c["stats"])
-    nodes = "".join(f'<div class="node"><b>{i + 1}</b>{esc(n)}</div>' for i, n in enumerate(c["nodes"]))
-    download = "Descargar para Windows x64" if c["lang"] == "es" else "Download for Windows x64"
-    installer = f'<a class="btn btn-primary" href="{INSTALLER}">{download}</a>'
-    steps = "".join(
-        f'<div class="step"><h3>{esc(t)}</h3><p>{esc(d)}</p>'
-        + (f"<pre><code>{esc(code)}</code></pre>" if code else installer)
-        + "</div>"
-        for t, d, code in c["steps"]
+    alternate = up + other["path"]
+    suffix = ".es" if c["lang"] == "es" else ""
+    readme = f"{REPO}/blob/main/README{suffix}.md"
+    guide = readme + c["build_anchor"]
+
+    def chips(items: list[str]) -> str:
+        return "".join(f'<span class="chip">{esc(x)}</span>' for x in items)
+
+    stats = "".join(
+        f'<div class="stat"><strong>{esc(a)}</strong><span>{esc(b)}</span></div>'
+        for a, b in c["stats"]
     )
-    faq = "".join(f"<details><summary>{esc(q)}</summary><p>{esc(a)}</p></details>" for q, a in c["faq"])
-    apps = "".join(f'<span{" class=\"on\"" if i == 0 else ""}>{esc(a)}</span>' for i, a in enumerate(APPS))
-    scene = '<div class="plant"></div><div class="lamp"></div><div class="person"></div>'
+    nodes = "".join(
+        f'<div class="node"><b>{i + 1}</b>{n}</div>'
+        for i, n in enumerate(["iPhone", "H.264", "Wi-Fi", "OBS", "PC"])
+    )
+    links = {
+        "plugin": f'<a href="{INSTALLER}">EXE</a> · <a href="{ZIP}">ZIP</a> · <a href="{RELEASE}">SHA-256</a>',
+        "ios": f'<a href="{guide}">{esc(c["guide"])}</a>',
+        "connect": f'<a href="#discovery">{esc(c["faq"][0][1])}</a>',
+    }
+    steps = "".join(
+        f'<li class="step" id="{anchor}"><h3>{esc(t)}</h3><p>{esc(d)}</p><div>{links[anchor]}</div></li>'
+        for anchor, (t, d) in zip(STEPS, c["steps"], strict=True)
+    )
+    faq = "".join(
+        f'<details><summary>{esc(q)}</summary><p id="{anchor}">{esc(a)}</p></details>'
+        for anchor, q, a in c["faq"]
+    )
+    apps = "".join(f"<span>{esc(a)}</span>" for a in APPS)
+    scene = (
+        '<div class="plant"></div><div class="lamp"></div><div class="person"></div>'
+    )
 
     return f"""<!doctype html>
-<html lang="{c['lang']}">
+<html lang="{c["lang"]}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{esc(c['title'])}</title>
-<meta name="description" content="{esc(c['description'])}">
+<title>{esc(c["title"])}</title>
+<meta name="description" content="{esc(c["description"])}">
 <link rel="canonical" href="{url}">
 <link rel="alternate" hreflang="en" href="{BASE}">
 <link rel="alternate" hreflang="es" href="{BASE}es/">
@@ -370,19 +446,21 @@ def page(c: dict) -> str:
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="LanCam">
-<meta property="og:title" content="{esc(c['title'])}">
-<meta property="og:description" content="{esc(c['description'])}">
+<meta property="og:title" content="{esc(c["title"])}">
+<meta property="og:description" content="{esc(c["description"])}">
 <meta property="og:url" content="{url}">
 <meta property="og:image" content="{BASE}og.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="LanCam logo: {esc(c['h1'])}">
-<meta property="og:locale" content="{c['og_locale']}">
-<meta property="og:locale:alternate" content="{other['og_locale']}">
+<meta property="og:image:alt" content="{esc(c["image_alt"])}">
+<meta property="og:locale" content="{c["og_locale"]}">
+<meta property="og:locale:alternate" content="{other["og_locale"]}">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="{esc(c['title'])}">
-<meta name="twitter:description" content="{esc(c['description'])}">
+<meta name="twitter:title" content="{esc(c["title"])}">
+<meta name="twitter:description" content="{esc(c["description"])}">
 <meta name="twitter:image" content="{BASE}og.png">
+<meta name="twitter:image:alt" content="{esc(c["image_alt"])}">
+<link rel="help" href="{readme}">
 <link rel="icon" href="{up}favicon.svg" type="image/svg+xml">
 <link rel="icon" href="{up}favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="{up}apple-touch-icon.png">
@@ -391,34 +469,38 @@ def page(c: dict) -> str:
 {json_ld(c)}
 </script>
 </head>
-<body>
+<body id="top">
+<a href="#content" class="skip">{esc(c["skip"])}</a>
 <header class="nav">
   <div class="wrap">
-    <a class="brand" href="{url}"><img src="{up}favicon.svg" alt="" width="28" height="28">LanCam</a>
+    <a class="brand" href="#top"><img src="{up}favicon.svg" alt="" width="28" height="28">LanCam</a>
     <nav class="nav-links">
-      <a class="hide-sm" href="#how">{esc(c['nav_how'])}</a>
-      <a class="hide-sm" href="#setup">{esc(c['nav_setup'])}</a>
-      <a class="hide-sm" href="#faq">{esc(c['nav_faq'])}</a>
-      <a href="{BASE}{other['path']}" hreflang="{other['lang']}" lang="{other['lang']}">{esc(c['nav_lang'])}</a>
+      <a class="hide-sm" href="#how">{esc(c["nav_how"])}</a>
+      <a class="hide-sm" href="#setup">{esc(c["nav_setup"])}</a>
+      <a class="hide-sm" href="#faq">{esc(c["nav_faq"])}</a>
+      <a href="{alternate}" hreflang="{other["lang"]}" lang="{other["lang"]}">{esc(c["nav_lang"])}</a>
       <a class="gh" href="{REPO}" aria-label="GitHub">GitHub</a>
     </nav>
   </div>
 </header>
 
-<main>
+<main id="content">
   <section class="hero">
     <div class="wrap">
-      <h1>{esc(c['h1'])}</h1>
-      <p class="lede">{esc(c['lede'])}</p>
+      <h1>{esc(c["h1"])}</h1>
+      <p class="lede">{esc(c["lede"])}</p>
       <div class="actions">
-        <a class="btn btn-primary" href="{REPO}">{GITHUB_ICON}{esc(c['cta_primary'])}</a>
-        <a class="btn btn-secondary" href="#how">{esc(c['cta_secondary'])}</a>
+        <a class="btn btn-primary" href="{INSTALLER}" aria-describedby="download-info">{DOWNLOAD_ICON}{esc(c["cta_primary"])}</a>
+        <a class="btn btn-secondary" href="#setup">{esc(c["cta_secondary"])}</a>
       </div>
-      <div class="stage" role="img" aria-label="{esc(c['lede'])}">
-        <div class="phone landscape"><div class="screen scene"><span class="pill"><i></i>{esc(c['live'])}</span>{scene}</div></div>
+      <p class="download" id="download-info">{esc(c["download_note"])}<br>
+        <a href="{RELEASE}">v{PLUGIN_VERSION} · {esc(c["release"])}</a> · <a href="{ZIP}">ZIP</a>
+      </p>
+      <div class="stage" aria-hidden="true">
+        <div class="phone landscape"><div class="screen scene"><span class="pill"><i></i>{esc(c["live"])}</span>{scene}</div></div>
         <div class="link" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
         <div class="monitor">
-          <div class="panel"><div class="screen scene">{scene}<span class="call-name">{esc(c['you'])}</span><span class="call-self"></span></div></div>
+          <div class="panel"><div class="screen scene">{scene}<span class="call-name">{esc(c["you"])}</span><span class="call-self"></span></div></div>
           <div class="neck"></div><div class="base"></div>
         </div>
       </div>
@@ -427,16 +509,15 @@ def page(c: dict) -> str:
 
   <section class="chapter" id="how">
     <div class="wrap">
-      <div class="copy"><h2>{esc(c['lens_h'])}</h2><p>{esc(c['lens_p'])}</p></div>
+      <div class="copy"><h2>{esc(c["lens_h"])}</h2><p>{esc(c["lens_p"])}</p></div>
       <div class="figure">
         <div class="phone portrait" aria-hidden="true">
-          <div class="app-preview scene"><div class="zoom">{scene}</div><span class="pill"><i></i>{esc(c['live'])}</span></div>
-          <div class="ui-label">{esc(c['connected'])}</div>
+          <div class="app-preview scene"><div class="zoom">{scene}</div><span class="pill"><i></i>{esc(c["live"])}</span></div>
+          <div class="ui-label">{esc(c["connected"])}</div>
           <div class="ui-address">192.168.1.20</div>
-          <div class="ui-caption">{esc(c['stream_caption'])}</div>
-          <div class="ui-label">{esc(c['camera'])}</div>
-          <div class="chips cycle">{chips(c['lens_chips'])}</div>
-          <div class="ui-button">{esc(c['pause'])}</div>
+          <div class="ui-label">{esc(c["camera"])}</div>
+          <div class="chips cycle">{chips(c["lens_chips"])}</div>
+          <div class="ui-button">{esc(c["pause"])}</div>
         </div>
       </div>
     </div>
@@ -444,12 +525,12 @@ def page(c: dict) -> str:
 
   <section class="chapter flip">
     <div class="wrap">
-      <div class="copy"><h2>{esc(c['mic_h'])}</h2><p>{esc(c['mic_p'])}</p></div>
+      <div class="copy"><h2>{esc(c["mic_h"])}</h2><p>{esc(c["mic_p"])}</p></div>
       <div class="figure">
         <div class="pipeline" aria-hidden="true">
-          <div class="ui-label">{esc(c['microphone'])}</div>
-          <div class="chips cycle" style="margin-top:10px">{chips(c['mic_chips'])}</div>
-          <div class="meter">{'<span></span>' * 24}</div>
+          <div class="ui-label">{esc(c["microphone"])}</div>
+          <div class="chips cycle" style="margin-top:10px">{chips(c["mic_chips"])}</div>
+          <div class="meter">{"<span></span>" * 24}</div>
         </div>
       </div>
     </div>
@@ -457,7 +538,7 @@ def page(c: dict) -> str:
 
   <section class="chapter">
     <div class="wrap">
-      <div class="copy"><h2>{esc(c['lat_h'])}</h2><p>{esc(c['lat_p'])}</p></div>
+      <div class="copy"><h2>{esc(c["lat_h"])}</h2><p>{esc(c["lat_p"])}</p></div>
       <div class="figure">
         <div class="pipeline">
           <div class="track" aria-hidden="true">{nodes}<span class="frame-dot"></span></div>
@@ -467,23 +548,27 @@ def page(c: dict) -> str:
     </div>
   </section>
 
-  <section class="chapter flip">
+  <section class="chapter flip" id="virtual-camera">
     <div class="wrap">
-      <div class="copy"><h2>{esc(c['apps_h'])}</h2><p>{esc(c['apps_p'])}</p></div>
+      <div class="copy">
+        <h2>{esc(c["apps_h"])}</h2>
+        <p>{esc(c["apps_p"])}</p>
+        <a href="#calls">{esc(c["mic_link"])}</a>
+      </div>
       <div class="figure"><div class="apps">{apps}</div></div>
     </div>
   </section>
 
   <section class="section" id="setup">
     <div class="wrap">
-      <h2>{esc(c['setup_h'])}</h2>
-      <div class="steps">{steps}</div>
+      <h2>{esc(c["setup_h"])}</h2>
+      <ol class="steps">{steps}</ol>
     </div>
   </section>
 
   <section class="section" id="faq">
     <div class="wrap">
-      <h2>{esc(c['faq_h'])}</h2>
+      <h2>{esc(c["faq_h"])}</h2>
       <div class="faq">{faq}</div>
     </div>
   </section>
@@ -491,12 +576,12 @@ def page(c: dict) -> str:
 
 <footer>
   <div class="wrap">
-    <span>LanCam · {esc(c['footer_made'])}</span>
-    <nav>
-      <a href="{REPO}">GitHub</a>
-      <a href="{REPO}/blob/main/docs/protocol.md">{esc(c['footer_protocol'])}</a>
-      <a href="{BASE}llms.txt">{esc(c['footer_llms'])}</a>
-      <a href="{BASE}{other['path']}" hreflang="{other['lang']}">{esc(c['nav_lang'])}</a>
+    <span>LanCam · {esc(c["footer_made"])}</span>
+    <nav aria-label="{esc(c["footer_nav"])}">
+      <a href="{readme}">GitHub</a>
+      <a href="{REPO}/blob/main/docs/protocol{suffix}.md">{esc(c["footer_protocol"])}</a>
+      <a href="{up}llms.txt">llms.txt</a>
+      <a href="{alternate}" hreflang="{other["lang"]}" lang="{other["lang"]}">{esc(c["nav_lang"])}</a>
     </nav>
   </div>
 </footer>
@@ -505,20 +590,42 @@ def page(c: dict) -> str:
 """
 
 
+def guide_text(c: dict) -> str:
+    """Give each answer a stable link back to the same visible text on the site."""
+    url = BASE + c["path"]
+    sections = [(c["setup_h"], "setup", c["lede"])]
+    sections.extend(
+        (title, anchor, body)
+        for anchor, (title, body) in zip(STEPS, c["steps"], strict=True)
+    )
+    sections.append((c["apps_h"], "virtual-camera", c["apps_p"]))
+    sections.extend((title, anchor, body) for anchor, title, body in c["faq"])
+    return "\n\n".join(
+        f"## [{title}]({url}#{anchor})\n\n{body}" for title, anchor, body in sections
+    )
+
+
+def protocol_text(c: dict) -> str:
+    """Resolve the protocol's relative Markdown links for readers of llms-full.txt."""
+    filename = "protocol.es.md" if c["lang"] == "es" else "protocol.md"
+    source = f"{REPO}/blob/main/docs/{filename}"
+    body = (OUT / filename).read_text(encoding="utf-8").rstrip()
+    return re.sub(r"\]\(([^)\s]+)\)", lambda m: f"]({urljoin(source, m[1])})", body)
+
+
 def main() -> None:
     for c in COPY.values():
         target = OUT / c["path"] / "index.html"
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(page(c), encoding="utf-8")
+        target.write_text(page(c), encoding="utf-8", newline="\n")
         print(target.relative_to(ROOT))
 
-    today = date.today().isoformat()
     urls = "".join(
         f"""  <url>
-    <loc>{BASE}{c['path']}</loc>
-    <lastmod>{today}</lastmod>
+    <loc>{BASE}{c["path"]}</loc>
     <xhtml:link rel="alternate" hreflang="en" href="{BASE}"/>
     <xhtml:link rel="alternate" hreflang="es" href="{BASE}es/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="{BASE}"/>
   </url>
 """
         for c in COPY.values()
@@ -528,14 +635,17 @@ def main() -> None:
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n'
         f"{urls}</urlset>\n",
         encoding="utf-8",
+        newline="\n",
     )
     (OUT / "llms-full.txt").write_text(
         (OUT / "llms.txt").read_text(encoding="utf-8")
-        + "\n\n---\n\n# README\n\n"
-        + (ROOT / "README.md").read_text(encoding="utf-8")
-        + "\n\n---\n\n"
-        + (OUT / "protocol.md").read_text(encoding="utf-8"),
+        + "\n"
+        + "\n\n---\n\n".join(
+            guide_text(c) + "\n\n" + protocol_text(c) for c in COPY.values()
+        )
+        + "\n",
         encoding="utf-8",
+        newline="\n",
     )
     print("docs/sitemap.xml, docs/llms-full.txt")
 

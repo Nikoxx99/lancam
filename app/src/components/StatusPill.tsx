@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { LanCam, type StreamStatus } from '../../modules/lancam-stream';
+import { streamError, useLanguage } from '../language';
 import { color, radius, size, space, type } from '../theme';
 import { ConnectionDetails, metrics } from './StreamOptions';
 import { Notice } from './Notice';
@@ -38,14 +39,14 @@ export function Connection({
   locked: boolean;
   retry: () => void;
 }) {
+  const { t, language } = useLanguage();
   const [details, setDetails] = useState(false);
   const status = useEvent(LanCam, 'onStatus') as StreamStatus | null;
   const live = !paused && status?.state === 'streaming';
   const offline = !paused && !!status && !live && !status.ip;
   const hot = !paused && (status?.thermal === 'serious' || status?.thermal === 'critical');
   const throttled = live && status.targetKbps < bitrate / 1000;
-  const label =
-    error && !live ? 'Error' : paused ? 'En pausa' : live ? 'En vivo' : offline ? 'Sin Wi-Fi' : 'Esperando al PC';
+  const label = error && !live ? t.error : paused ? t.paused : live ? t.live : offline ? t.offline : t.waiting;
   const tone = error
     ? color.live
     : paused
@@ -59,7 +60,7 @@ export function Connection({
     <View style={styles.column}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${label}. Ver conexión`}
+        accessibilityLabel={`${label}. ${t.connection}`}
         disabled={locked}
         onPress={() => setDetails(true)}
         style={styles.badge}
@@ -74,26 +75,21 @@ export function Connection({
       {details && <ConnectionDetails close={() => setDetails(false)} paused={paused} status={status} />}
       {live && !error && !hot && !throttled && (
         <Text numberOfLines={1} style={[type.metric, styles.metrics]}>
-          {metrics(status)}
+          {metrics(status, language)}
         </Text>
       )}
       {error ? (
         <Pressable accessibilityRole="button" disabled={locked} onPress={retry}>
-          <Notice glass icon="refresh" tone={color.live} text={`${error} Toca para reintentar.`} />
+          <Notice glass icon="refresh" tone={color.live} text={`${streamError(error, t)} ${t.tapRetry}`} />
         </Pressable>
       ) : hot ? (
-        <Notice
-          glass
-          icon="thermometer-outline"
-          tone={color.warn}
-          text="Temperatura alta. Atenúa la pantalla o baja la calidad."
-        />
+        <Notice glass icon="thermometer-outline" tone={color.warn} text={t.hot} />
       ) : throttled ? (
-        <Notice glass icon="speedometer-outline" tone={color.warn} text="Red lenta. LanCam redujo la tasa de video." />
+        <Notice glass icon="speedometer-outline" tone={color.warn} text={t.slow} />
       ) : offline ? (
-        <Notice glass icon="wifi-outline" tone={color.warn} text="Conecta el iPhone a la red del PC." />
+        <Notice glass icon="wifi-outline" tone={color.warn} text={t.network} />
       ) : !paused && !live && !locked ? (
-        <Text style={[type.footnote, styles.hint]}>En OBS, agrega la fuente iPhone (LanCam).</Text>
+        <Text style={[type.footnote, styles.hint]}>{t.hint}</Text>
       ) : null}
     </View>
   );
