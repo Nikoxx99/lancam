@@ -3,13 +3,10 @@ import ExpoModulesCore
 
 /// Live camera preview straight from the capture session (no copies, no JS involvement).
 ///
-/// It shows exactly what the PC receives: the landscape 16:9 frame, filling the view. Held in
-/// portrait, the image stays landscape (sideways) instead of turning into a small vertical strip,
-/// the same way StreamEngine keeps the stream landscape.
+/// Like the iOS camera, the image stays level with the horizon and fills the view: full screen in
+/// portrait, the 16:9 frame the PC receives in landscape.
 final class LanCamPreviewView: ExpoView {
   private let previewLayer = AVCaptureVideoPreviewLayer()
-  /// Last landscape angle (0 or 180), kept while the phone is in portrait.
-  private var landscapeAngle: CGFloat = 0
   private var coordinator: AVCaptureDevice.RotationCoordinator?
   private var observation: NSKeyValueObservation?
   private var deviceObserver: NSObjectProtocol?
@@ -61,11 +58,9 @@ final class LanCamPreviewView: ExpoView {
   }
 
   private func apply(_ angle: CGFloat) {
-    let normalized = Int(angle.rounded()) % 360
-    if normalized == 0 || normalized == 180 { landscapeAngle = CGFloat(normalized) }
-    guard let connection = previewLayer.connection, connection.isVideoRotationAngleSupported(landscapeAngle),
-      connection.videoRotationAngle != landscapeAngle
+    guard let connection = previewLayer.connection, connection.isVideoRotationAngleSupported(angle),
+      connection.videoRotationAngle != angle
     else { return }
-    connection.videoRotationAngle = landscapeAngle
+    connection.videoRotationAngle = angle
   }
 }
