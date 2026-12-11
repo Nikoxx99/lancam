@@ -18,6 +18,9 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs"
 BASE = "https://nikoxx99.github.io/lancam/"
 REPO = "https://github.com/Nikoxx99/lancam"
+ISSUES = REPO + "/issues"
+GITHUB_PRIVACY = "https://docs.github.com/{}/site-policy/privacy-policies/github-general-privacy-statement"
+ROUTES = ("", "privacy/", "support/")
 
 APP_VERSION = "0.3.0"
 PLUGIN_VERSION = "0.2.0"
@@ -169,6 +172,153 @@ COPY = {
         "footer_made": "Free and open source under the MIT license.",
         "footer_protocol": "Protocol",
         "footer_nav": "Resources",
+        "privacy": "Privacy policy",
+        "support": "Support",
+        "contact": "Contact",
+        "issues": "Contact Nicolas Echeverry on GitHub",
+        "public": (
+            "Posts on GitHub Issues are public. Keep personal details, IP addresses, recordings and unedited logs out of your report."
+        ),
+        "privacy/": {
+            "title": "Privacy policy | LanCam",
+            "h1": "Privacy policy",
+            "description": (
+                "LanCam sends live video and audio directly from your iPhone to a receiver on your network. "
+                "Nicolas Echeverry, the developer, does not receive the stream or collect data from the app or OBS plugin."
+            ),
+            "sections": [
+                (
+                    "Camera and microphone",
+                    [
+                        (
+                            "With both permissions enabled, LanCam starts the camera preview when you open the app. "
+                            "When a receiver connects, LanCam automatically sends video from the selected camera and audio "
+                            "from the selected microphone, along with the format and capture times to keep them in sync."
+                        ),
+                        (
+                            "The app and plugin use no cloud servers, accounts, advertising, tracking or analytics. "
+                            "They do not sell your data or share it with third-party services or SDK providers."
+                        ),
+                    ],
+                    [],
+                ),
+                (
+                    "Local network access",
+                    [
+                        (
+                            "LanCam uses Bonjour to announce the generic name “iPhone” and TCP port 8547 so OBS can find it. "
+                            "The devices use local IP addresses to connect. Tap Live to check the connected PC’s address. "
+                            "The app uses stream statistics and the iPhone’s thermal status locally to warn you about "
+                            "slow connections and overheating."
+                        ),
+                        (
+                            "Use only a network you trust. The stream has no authentication, pairing or encryption. "
+                            "Anyone who can reach the port can receive your video and audio. Only one receiver can "
+                            "connect at a time. A new connection replaces the current one without asking you."
+                        ),
+                    ],
+                    [],
+                ),
+                (
+                    "Stop sharing",
+                    [
+                        (
+                            "Tap Pause on the iPhone to stop capture and disconnect the receiver. Dimming the screen or "
+                            "muting audio in OBS still lets the iPhone send audio and video. Switching to another app "
+                            "stops the session, but LanCam can restart it when you return."
+                        ),
+                        (
+                            "To withdraw permission, open Settings → Privacy & Security on your iPhone. "
+                            "Choose Camera, Microphone or Local Network and turn off LanCam for each access you want to revoke."
+                        ),
+                    ],
+                    [],
+                ),
+                (
+                    "Storage and deletion",
+                    [
+                        (
+                            "LanCam processes the stream in memory and discards it as it goes. Neither the app nor the plugin "
+                            "saves recordings. The iPhone keeps your language, camera and microphone selections and video "
+                            "quality until you change them or delete the app. There is no server copy to delete."
+                        ),
+                        (
+                            "OBS can save source settings and log device and source names, IP addresses, ports and performance "
+                            "statistics on your PC. Remove the source in OBS and delete unwanted logs and recordings on the PC. "
+                            "If you record, broadcast or join a call, manage those copies in the apps or services you use."
+                        ),
+                    ],
+                    [],
+                ),
+                (
+                    "Website and support",
+                    [
+                        (
+                            "Opening a link connects your browser to the destination site, which receives your IP address "
+                            "and browser information. GitHub Pages hosts this site and logs IP addresses for security. "
+                            "If you post on GitHub, the developer uses your public username and message to respond. "
+                            "GitHub retains posts under its own privacy policy."
+                        ),
+                        (
+                            "You can ask a privacy question or request removal of a support post. "
+                            "For removal, include only the issue number."
+                        ),
+                    ],
+                    [("GitHub privacy statement", GITHUB_PRIVACY.format("en"))],
+                ),
+            ],
+        },
+        "support/": {
+            "title": "Support for iPhone and OBS Studio on Windows | LanCam",
+            "h1": "LanCam support",
+            "description": (
+                "Use LanCam on an iPhone with iOS 17 or later and the LanCam plugin for OBS Studio 32 or later "
+                "on Windows 10 or 11 (x64)."
+            ),
+            "sections": [
+                (
+                    "Connect to OBS",
+                    [
+                        (
+                            "Connect both devices to the same trusted network. The stream is unencrypted and anyone who "
+                            "can reach the iPhone’s port can connect. Allow camera, microphone and local network access "
+                            "on the iPhone and keep LanCam open."
+                        ),
+                    ],
+                    [("Install the plugin and add the source", "../#setup")],
+                ),
+                (
+                    "Test video and audio",
+                    [
+                        (
+                            "Move your hand in front of the camera and speak. Look for movement in the OBS preview and "
+                            "on the iPhone (LanCam) audio meter. Tap Pause on the iPhone, then resume and check both again."
+                        ),
+                        (
+                            "If the connection keeps dropping, close any other receiver. A second connection replaces the "
+                            "first. For calls, OBS Virtual Camera carries video only. Select a microphone separately."
+                        ),
+                    ],
+                    [
+                        ("Troubleshoot the connection and audio", "../#faq"),
+                        (
+                            "Run the full iPhone and Windows tests",
+                            f"{REPO}/blob/main/docs/validation.md",
+                        ),
+                    ],
+                ),
+                (
+                    "Report a problem",
+                    [
+                        (
+                            "Include the versions of LanCam, iOS, Windows, OBS and the plugin. Describe what you tried "
+                            "and what happened in the preview or audio meter."
+                        ),
+                    ],
+                    [],
+                ),
+            ],
+        },
     },
     "es": {
         "lang": "es",
@@ -307,6 +457,155 @@ COPY = {
         "footer_made": "Gratis y de código abierto con licencia MIT.",
         "footer_protocol": "Protocolo",
         "footer_nav": "Recursos",
+        "privacy": "Política de privacidad",
+        "support": "Soporte",
+        "contact": "Contacto",
+        "issues": "Contacta a Nicolas Echeverry en GitHub",
+        "public": (
+            "Los mensajes en GitHub Issues son públicos. Evita publicar datos personales, direcciones IP, "
+            "grabaciones o registros sin editar."
+        ),
+        "privacy/": {
+            "title": "Política de privacidad | LanCam",
+            "h1": "Política de privacidad",
+            "description": (
+                "LanCam envía video y audio en vivo directamente desde tu iPhone a un receptor de tu red. "
+                "Nicolas Echeverry, el desarrollador, no recibe la transmisión ni recopila datos de la app o del plugin de OBS."
+            ),
+            "sections": [
+                (
+                    "Cámara y micrófono",
+                    [
+                        (
+                            "Con ambos permisos activos, LanCam muestra la vista previa de la cámara al abrir la app. "
+                            "Cuando se conecta un receptor, le envía automáticamente el video de la cámara y el audio "
+                            "del micrófono que elegiste, junto con el formato y los tiempos de captura para sincronizarlos."
+                        ),
+                        (
+                            "La app y el plugin funcionan sin servidores en la nube, cuentas, publicidad, rastreo ni analítica. "
+                            "No venden tus datos ni los comparten con servicios externos o proveedores de SDK."
+                        ),
+                    ],
+                    [],
+                ),
+                (
+                    "Acceso a la red local",
+                    [
+                        (
+                            "LanCam anuncia el nombre genérico «iPhone» y el puerto TCP 8547 por Bonjour para que OBS "
+                            "lo encuentre. Los equipos se conectan con direcciones IP locales. Toca En vivo para ver la IP del PC conectado. "
+                            "La app revisa en el iPhone las estadísticas de transmisión y el estado térmico "
+                            "para avisarte si la conexión está lenta o el equipo se calienta."
+                        ),
+                        (
+                            "Usa solo una red de confianza. La transmisión va sin autenticación, emparejamiento ni cifrado. "
+                            "Cualquier persona con acceso al puerto puede recibir tu video y audio. Solo se admite un receptor "
+                            "a la vez. Una conexión nueva reemplaza la actual sin pedirte permiso."
+                        ),
+                    ],
+                    [],
+                ),
+                (
+                    "Detener la transmisión",
+                    [
+                        (
+                            "Toca el botón de pausa en el iPhone para detener la captura y desconectar al receptor. "
+                            "Si atenúas la pantalla o silencias el audio en OBS, el iPhone sigue enviando audio y video. "
+                            "Al pasar a otra app, la sesión se detiene y puede reiniciarse cuando vuelvas a LanCam."
+                        ),
+                        (
+                            "Para retirar los permisos, abre Ajustes → Privacidad y seguridad en tu iPhone. Entra en Cámara, "
+                            "Micrófono o Red local y desactiva LanCam en cada categoría que quieras restringir."
+                        ),
+                    ],
+                    [],
+                ),
+                (
+                    "Almacenamiento y borrado",
+                    [
+                        (
+                            "LanCam procesa el video y el audio en memoria y los descarta sobre la marcha. Ni la app ni el "
+                            "plugin guardan grabaciones. El iPhone conserva el idioma, la cámara, el micrófono y la calidad "
+                            "de video que elegiste hasta que los cambies o elimines la app. No hay copias en servidores de LanCam."
+                        ),
+                        (
+                            "OBS puede guardar los ajustes de la fuente y registrar en tu PC nombres de dispositivos y fuentes, "
+                            "direcciones IP, puertos y estadísticas de rendimiento. Quita la fuente en OBS y borra del PC "
+                            "los registros y grabaciones que ya no necesites. Si grabas, transmites o participas en una llamada, "
+                            "gestiona esas copias en las apps o servicios que uses."
+                        ),
+                    ],
+                    [],
+                ),
+                (
+                    "Sitio web y soporte",
+                    [
+                        (
+                            "Cuando abres un enlace, el sitio de destino recibe tu dirección IP e información de tu navegador. "
+                            "GitHub Pages aloja este sitio y registra las IP por seguridad. Si escribes en GitHub, "
+                            "el desarrollador usa tu nombre de usuario público y tu mensaje para responderte. "
+                            "GitHub conserva los mensajes según su política de privacidad."
+                        ),
+                        (
+                            "Puedes hacer consultas de privacidad o solicitar que se elimine un mensaje de soporte. "
+                            "Para pedir que se elimine, indica solo el número del reporte."
+                        ),
+                    ],
+                    [("Política de privacidad de GitHub", GITHUB_PRIVACY.format("es"))],
+                ),
+            ],
+        },
+        "support/": {
+            "title": "Soporte para iPhone y OBS Studio en Windows | LanCam",
+            "h1": "Soporte de LanCam",
+            "description": (
+                "Usa LanCam en un iPhone con iOS 17 o superior y el plugin de LanCam para OBS Studio 32 "
+                "o superior en Windows 10 u 11 (x64)."
+            ),
+            "sections": [
+                (
+                    "Conexión a OBS",
+                    [
+                        (
+                            "Conecta ambos equipos a la misma red de confianza. La transmisión va sin cifrar y cualquiera "
+                            "con acceso al puerto del iPhone puede conectarse. Permite el acceso a la cámara, al micrófono "
+                            "y a la red local en el iPhone y deja LanCam abierta."
+                        ),
+                    ],
+                    [("Instala el plugin y agrega la fuente", "../#setup")],
+                ),
+                (
+                    "Prueba de video y audio",
+                    [
+                        (
+                            "Mueve la mano frente a la cámara y habla. Revisa que se muevan la imagen en la vista previa "
+                            "de OBS y el medidor de audio de iPhone (LanCam). Pausa la transmisión en el iPhone, reanúdala y vuelve a revisar ambos."
+                        ),
+                        (
+                            "Si la conexión se corta, cierra los demás receptores. Una segunda conexión reemplaza la "
+                            "primera. En llamadas, OBS Virtual Camera solo envía video. Elige el micrófono por separado."
+                        ),
+                    ],
+                    [
+                        ("Soluciona problemas de conexión y audio", "../#faq"),
+                        (
+                            "Pruebas completas en iPhone y Windows",
+                            f"{REPO}/blob/main/docs/validation.es.md",
+                        ),
+                    ],
+                ),
+                (
+                    "Reporta un problema",
+                    [
+                        (
+                            "Incluye las versiones de LanCam, iOS, Windows, OBS y el plugin. Cuéntanos qué intentaste "
+                            "y qué pasó en la vista previa o en el medidor de audio."
+                        ),
+                    ],
+                    [],
+                ),
+            ],
+        },
     },
 }
 
@@ -320,8 +619,38 @@ def esc(text: str) -> str:
     return html.escape(text, quote=True)
 
 
-def json_ld(c: dict) -> str:
-    url = BASE + c["path"]
+def json_ld(c: dict, route: str) -> str:
+    url = BASE + c["path"] + route
+    content = c[route] if route else c
+    webpage = {
+        "@type": "ContactPage" if route == "support/" else "WebPage",
+        "@id": url,
+        "name": content["title"],
+        "url": url,
+        "description": content["description"],
+        "inLanguage": c["lang"],
+        "image": BASE + "og.png",
+        "about": [{"@id": BASE + "#ios"}, {"@id": BASE + "#plugin"}],
+    }
+    if route:
+        webpage["author"] = {"@type": "Person", "name": "Nicolas Echeverry"}
+        if route == "support/":
+            webpage["mainEntity"] = {
+                "@type": "ContactPoint",
+                "contactType": "customer support",
+                "url": ISSUES,
+            }
+    else:
+        webpage["hasPart"] = {"@id": url + "#setup"}
+    graph = [webpage] if route else [webpage, *products_and_guide(c, url)]
+    return json.dumps(
+        {"@context": "https://schema.org", "@graph": graph},
+        ensure_ascii=False,
+        indent=1,
+    )
+
+
+def products_and_guide(c: dict, url: str) -> list[dict]:
     software = {
         "@type": "SoftwareApplication",
         "applicationCategory": "MultimediaApplication",
@@ -329,18 +658,7 @@ def json_ld(c: dict) -> str:
         "isAccessibleForFree": True,
         "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
     }
-    graph = [
-        {
-            "@type": "WebPage",
-            "@id": url,
-            "name": c["title"],
-            "url": url,
-            "description": c["description"],
-            "inLanguage": c["lang"],
-            "image": BASE + "og.png",
-            "about": [{"@id": BASE + "#ios"}, {"@id": BASE + "#plugin"}],
-            "hasPart": {"@id": url + "#setup"},
-        },
+    return [
         {
             **software,
             "@id": BASE + "#ios",
@@ -386,20 +704,9 @@ def json_ld(c: dict) -> str:
             ],
         },
     ]
-    return json.dumps(
-        {"@context": "https://schema.org", "@graph": graph},
-        ensure_ascii=False,
-        indent=1,
-    )
 
 
-def page(c: dict) -> str:
-    url = BASE + c["path"]
-    up = "../" if c["path"] else ""
-    other = COPY["es" if c["lang"] == "en" else "en"]
-    alternate = up + other["path"]
-    suffix = ".es" if c["lang"] == "es" else ""
-    readme = f"{REPO}/blob/main/README{suffix}.md"
+def landing(c: dict, readme: str) -> str:
     guide = readme + c["build_anchor"]
 
     def chips(items: list[str]) -> str:
@@ -431,61 +738,7 @@ def page(c: dict) -> str:
         '<div class="plant"></div><div class="lamp"></div><div class="person"></div>'
     )
 
-    return f"""<!doctype html>
-<html lang="{c["lang"]}">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{esc(c["title"])}</title>
-<meta name="description" content="{esc(c["description"])}">
-<link rel="canonical" href="{url}">
-<link rel="alternate" hreflang="en" href="{BASE}">
-<link rel="alternate" hreflang="es" href="{BASE}es/">
-<link rel="alternate" hreflang="x-default" href="{BASE}">
-<meta name="theme-color" content="#0b0b0c">
-<meta name="robots" content="index, follow, max-image-preview:large">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="LanCam">
-<meta property="og:title" content="{esc(c["title"])}">
-<meta property="og:description" content="{esc(c["description"])}">
-<meta property="og:url" content="{url}">
-<meta property="og:image" content="{BASE}og.png">
-<meta property="og:image:width" content="1280">
-<meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="{esc(c["image_alt"])}">
-<meta property="og:locale" content="{c["og_locale"]}">
-<meta property="og:locale:alternate" content="{other["og_locale"]}">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="{esc(c["title"])}">
-<meta name="twitter:description" content="{esc(c["description"])}">
-<meta name="twitter:image" content="{BASE}og.png">
-<meta name="twitter:image:alt" content="{esc(c["image_alt"])}">
-<link rel="help" href="{readme}">
-<link rel="icon" href="{up}favicon.svg" type="image/svg+xml">
-<link rel="icon" href="{up}favicon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="{up}apple-touch-icon.png">
-<link rel="stylesheet" href="{up}site.css?v={CSS_VERSION}">
-<script type="application/ld+json">
-{json_ld(c)}
-</script>
-</head>
-<body id="top">
-<a href="#content" class="skip">{esc(c["skip"])}</a>
-<header class="nav">
-  <div class="wrap">
-    <a class="brand" href="#top"><img src="{up}favicon.svg" alt="" width="28" height="28">LanCam</a>
-    <nav class="nav-links">
-      <a class="hide-sm" href="#how">{esc(c["nav_how"])}</a>
-      <a class="hide-sm" href="#setup">{esc(c["nav_setup"])}</a>
-      <a class="hide-sm" href="#faq">{esc(c["nav_faq"])}</a>
-      <a href="{alternate}" hreflang="{other["lang"]}" lang="{other["lang"]}">{esc(c["nav_lang"])}</a>
-      <a class="gh" href="{REPO}" aria-label="GitHub">GitHub</a>
-    </nav>
-  </div>
-</header>
-
-<main id="content">
-  <section class="hero">
+    return f"""  <section class="hero">
     <div class="wrap">
       <h1>{esc(c["h1"])}</h1>
       <p class="lede">{esc(c["lede"])}</p>
@@ -571,13 +824,110 @@ def page(c: dict) -> str:
       <h2>{esc(c["faq_h"])}</h2>
       <div class="faq">{faq}</div>
     </div>
-  </section>
+  </section>"""
+
+
+def document(c: dict, route: str) -> str:
+    content = c[route]
+    sections = []
+    for title, paragraphs, links in content["sections"]:
+        body = "".join(f"<p>{esc(text)}</p>" for text in paragraphs)
+        actions = "".join(
+            f'<a href="{esc(url)}">{esc(label)}</a>' for label, url in links
+        )
+        sections.append(
+            f"    <section><h2>{esc(title)}</h2><div>{body}{actions}</div></section>"
+        )
+    rows = "\n".join(sections)
+    return f"""  <article class="document wrap">
+    <h1>{esc(content["h1"])}</h1>
+    <p class="lede">{esc(content["description"])}</p>
+{rows}
+    <section id="contact">
+      <h2>{esc(c["contact"])}</h2>
+      <div>
+        <p>{esc(c["public"])}</p>
+        <a href="{ISSUES}">{esc(c["issues"])}</a>
+      </div>
+    </section>
+  </article>"""
+
+
+def page(c: dict, route: str) -> str:
+    path = c["path"] + route
+    url = BASE + path
+    up = "../" * path.count("/")
+    home = "../" if route else ""
+    other = COPY["es" if c["lang"] == "en" else "en"]
+    alternate = up + other["path"] + route
+    suffix = ".es" if c["lang"] == "es" else ""
+    readme = f"{REPO}/blob/main/README{suffix}.md"
+    content = c[route] if route else c
+
+    return f"""<!doctype html>
+<html lang="{c["lang"]}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{esc(content["title"])}</title>
+<meta name="description" content="{esc(content["description"])}">
+<link rel="canonical" href="{url}">
+<link rel="alternate" hreflang="en" href="{BASE}{route}">
+<link rel="alternate" hreflang="es" href="{BASE}es/{route}">
+<link rel="alternate" hreflang="x-default" href="{BASE}{route}">
+<meta name="theme-color" content="#0b0b0c">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="LanCam">
+<meta property="og:title" content="{esc(content["title"])}">
+<meta property="og:description" content="{esc(content["description"])}">
+<meta property="og:url" content="{url}">
+<meta property="og:image" content="{BASE}og.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="{esc(c["image_alt"])}">
+<meta property="og:locale" content="{c["og_locale"]}">
+<meta property="og:locale:alternate" content="{other["og_locale"]}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{esc(content["title"])}">
+<meta name="twitter:description" content="{esc(content["description"])}">
+<meta name="twitter:image" content="{BASE}og.png">
+<meta name="twitter:image:alt" content="{esc(c["image_alt"])}">
+<link rel="help" href="{home}support/">
+<link rel="privacy-policy" href="{home}privacy/">
+<link rel="icon" href="{up}favicon.svg" type="image/svg+xml">
+<link rel="icon" href="{up}favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="{up}apple-touch-icon.png">
+<link rel="stylesheet" href="{up}site.css?v={CSS_VERSION}">
+<script type="application/ld+json">
+{json_ld(c, route)}
+</script>
+</head>
+<body id="top">
+<a href="#content" class="skip">{esc(c["skip"])}</a>
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="{home or "#top"}"><img src="{up}favicon.svg" alt="" width="28" height="28">LanCam</a>
+    <nav class="nav-links">
+      <a class="hide-sm" href="{home}#how">{esc(c["nav_how"])}</a>
+      <a class="hide-sm" href="{home}#setup">{esc(c["nav_setup"])}</a>
+      <a class="hide-sm" href="{home}#faq">{esc(c["nav_faq"])}</a>
+      <a href="{alternate}" hreflang="{other["lang"]}" lang="{other["lang"]}">{esc(c["nav_lang"])}</a>
+      <a class="nav-action" href="{"#contact" if route else REPO}">{esc(c["contact"]) if route else "GitHub"}</a>
+    </nav>
+  </div>
+</header>
+
+<main id="content">
+{document(c, route) if route else landing(c, readme)}
 </main>
 
 <footer>
   <div class="wrap">
     <span>LanCam · {esc(c["footer_made"])}</span>
     <nav aria-label="{esc(c["footer_nav"])}">
+      <a href="{home}privacy/">{esc(c["privacy"])}</a>
+      <a href="{home}support/">{esc(c["support"])}</a>
       <a href="{readme}">GitHub</a>
       <a href="{REPO}/blob/main/docs/protocol{suffix}.md">{esc(c["footer_protocol"])}</a>
       <a href="{up}llms.txt">llms.txt</a>
@@ -614,20 +964,22 @@ def protocol_text(c: dict) -> str:
 
 
 def main() -> None:
-    for c in COPY.values():
-        target = OUT / c["path"] / "index.html"
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(page(c), encoding="utf-8", newline="\n")
-        print(target.relative_to(ROOT))
+    for route in ROUTES:
+        for c in COPY.values():
+            target = OUT / c["path"] / route / "index.html"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(page(c, route), encoding="utf-8", newline="\n")
+            print(target.relative_to(ROOT))
 
     urls = "".join(
         f"""  <url>
-    <loc>{BASE}{c["path"]}</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="{BASE}"/>
-    <xhtml:link rel="alternate" hreflang="es" href="{BASE}es/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="{BASE}"/>
+    <loc>{BASE}{c["path"]}{route}</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="{BASE}{route}"/>
+    <xhtml:link rel="alternate" hreflang="es" href="{BASE}es/{route}"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="{BASE}{route}"/>
   </url>
 """
+        for route in ROUTES
         for c in COPY.values()
     )
     (OUT / "sitemap.xml").write_text(

@@ -20,6 +20,8 @@
 
 ## Documentation
 
+- [Privacy policy](https://nikoxx99.github.io/lancam/privacy/) and [política de privacidad](https://nikoxx99.github.io/lancam/es/privacy/)
+- [Support](https://nikoxx99.github.io/lancam/support/) and [soporte](https://nikoxx99.github.io/lancam/es/support/)
 - [English website](https://nikoxx99.github.io/lancam/) and [iPhone build instructions](https://github.com/Nikoxx99/lancam/blob/main/README.md#build-the-iphone-app)
 - [Sitio en español](https://nikoxx99.github.io/lancam/es/), [instalación](https://nikoxx99.github.io/lancam/es/#setup), [guía completa](https://github.com/Nikoxx99/lancam/blob/main/README.es.md) y [protocolo](https://github.com/Nikoxx99/lancam/blob/main/docs/protocol.es.md)
 - [Setup, troubleshooting and protocol in English and Spanish](https://nikoxx99.github.io/lancam/llms-full.txt)

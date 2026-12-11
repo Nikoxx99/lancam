@@ -1,6 +1,6 @@
 # LanCam
 
-Convierte el iPhone en webcam y micrófono del PC con Windows por la red local, en 1080p y con latencia mínima. Para uso personal del dueño del repo.
+Convierte el iPhone o iPad en webcam y micrófono del PC con Windows por la red local, en 1080p y con latencia mínima. App gratuita para usuarios de OBS Studio, con distribución por TestFlight y envío a revisión para la App Store.
 
 ## Estructura
 
@@ -11,6 +11,7 @@ Convierte el iPhone en webcam y micrófono del PC con Windows por la red local, 
 - `docs/`: además es el sitio público en GitHub Pages (`https://nikoxx99.github.io/lancam/`). `index.html`, `es/index.html`, `sitemap.xml` y `llms-full.txt` se generan con `py site/build.py`: edita el copy en `site/build.py` (inglés en la raíz, español en `/es/`), nunca el HTML. `llms.txt`, `robots.txt` y `site.css` se editan a mano; vuelve a correr el build tras tocar `site.css` para renovar el `?v=`.
 - `brand/`: edita solo los dos originales SVG, `lancam-icon.svg` y `wordmark.svg`. El render genera las variantes, la tarjeta social y el ICO de Windows. `py brand/render.py` (con `resvg-py` y `Pillow`) regenera los PNG de `brand/png/`, `app/assets/` y `docs/`.
 - `README.md` siempre íntegramente en inglés y `README.es.md` equivalente en español. Aplica lo mismo al plugin y a la documentación pública. En la web la raíz es en inglés y `/es/` en español.
+- La ficha de la App Store usa inglés de EE. UU. y español de México. Mantén las rutas públicas `/privacy/` y `/support/` y las equivalentes bajo `/es/` en el generador. Ejecuta `uv run --no-project python site/check.py` después del build del sitio. Si cambia el manejo de datos, actualiza la política y las respuestas de privacidad en App Store Connect.
 
 ## Comandos
 

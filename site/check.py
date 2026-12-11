@@ -11,6 +11,7 @@ from build import (
     BASE,
     COPY,
     INSTALLER,
+    ISSUES,
     OUT,
     PLUGIN_VERSION,
     REPO,
@@ -25,6 +26,9 @@ class Page(HTMLParser):
         self.ids = set()
         self.links = []
         self.alternates = {}
+        self.footer_links = []
+        self.in_footer = False
+        self.switches = []
         self.canonical = []
         self.feed(source)
 
@@ -37,9 +41,19 @@ class Page(HTMLParser):
             self.alternates[data["hreflang"]] = data["href"]
         if tag == "link" and data.get("rel") == "canonical":
             self.canonical.append(data["href"])
+        if tag == "footer":
+            self.in_footer = True
+        if tag == "a" and self.in_footer:
+            self.footer_links.append(data["href"])
+        if tag == "a" and "hreflang" in data:
+            self.switches.append((data["hreflang"], data["href"]))
         for key in ("href", "src"):
             if key in data:
                 self.links.append(data[key])
+
+    def handle_endtag(self, tag):
+        if tag == "footer":
+            self.in_footer = False
 
 
 def read(path):
@@ -51,24 +65,65 @@ def check():
     assert f"project(lancam VERSION {PLUGIN_VERSION} " in read(
         ROOT / "obs-plugin/CMakeLists.txt"
     )
-    urls = {lang: BASE + c["path"] for lang, c in COPY.items()}
-    sitemap = ElementTree.parse(OUT / "sitemap.xml")
-    assert {loc.text for loc in sitemap.findall(".//{*}loc")} == set(urls.values())
+    routes = ("", "privacy/", "support/")
+    urls = {
+        BASE + c["path"] + route: (lang, route)
+        for lang, c in COPY.items()
+        for route in routes
+    }
+    sitemap = ElementTree.parse(OUT / "sitemap.xml").findall("{*}url")
+    entries = {entry.findtext("{*}loc"): entry for entry in sitemap}
+    assert len(sitemap) == len(urls) and entries.keys() == urls.keys()
     pages = {}
     links = set()
-    for lang, url in urls.items():
-        source = read(OUT / COPY[lang]["path"] / "index.html")
+    for url, (lang, route) in urls.items():
+        c = COPY[lang]
+        home = BASE + c["path"]
+        source = read(OUT / c["path"] / route / "index.html")
         page = pages[url] = Page(source)
         assert f'<html lang="{lang}">' in source
-        assert page.canonical == [url] and page.alternates == {
-            **urls,
-            "x-default": BASE,
+        alternates = {
+            "en": BASE + route,
+            "es": BASE + "es/" + route,
+            "x-default": BASE + route,
         }
-        assert {INSTALLER, ZIP}.issubset(page.links)
+        assert page.canonical == [url] and page.alternates == alternates, url
+        assert {
+            link.attrib["hreflang"]: link.attrib["href"]
+            for link in entries[url].findall("{http://www.w3.org/1999/xhtml}link")
+            if link.attrib.get("rel") == "alternate"
+        } == alternates, url
+        other = "es" if lang == "en" else "en"
+        assert [(code, urljoin(url, href)) for code, href in page.switches] == [
+            (other, alternates[other]),
+            (other, alternates[other]),
+        ], url
+        assert {home + "privacy/", home + "support/"}.issubset(
+            urljoin(url, link) for link in page.footer_links
+        ), url
         links.update(urljoin(url, link) for link in page.links)
         graph = json.loads(
             source.split('<script type="application/ld+json">')[1].split("</script>")[0]
         )["@graph"]
+        webpage = next(item for item in graph if item.get("@id") == url)
+        assert webpage["url"] == url and webpage["inLanguage"] == lang
+        content = c[route] if route else c
+        assert webpage["name"] == content["title"]
+        assert webpage["description"] == content["description"]
+        if route:
+            assert graph == [webpage] and ISSUES in page.links
+            assert "contact" in page.ids and "hasPart" not in webpage
+            if route == "support/":
+                assert webpage["@type"] == "ContactPage"
+                assert webpage["mainEntity"]["url"] == ISSUES
+                assert {home + "#setup", home + "#faq"}.issubset(
+                    urljoin(url, link) for link in page.links
+                )
+            else:
+                assert webpage["@type"] == "WebPage"
+            continue
+        assert {INSTALLER, ZIP}.issubset(page.links)
+        assert webpage["hasPart"]["@id"] == url + "#setup"
         product = next(item for item in graph if item.get("@id") == BASE + "#plugin")
         assert set(product["downloadUrl"]) == {INSTALLER, ZIP}
         links.update(step["url"] for item in graph for step in item.get("step", []))
@@ -100,7 +155,7 @@ def check():
                     re.sub(r"[^\w -]", "", h.lower()).replace(" ", "-")
                     for h in headings
                 }, href
-    print(f"Verified both locales and {len(links)} guide references")
+    print(f"Verified {len(pages)} pages in both locales and {len(links)} references")
 
 
 if __name__ == "__main__":

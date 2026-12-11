@@ -7,7 +7,7 @@
 
 # LanCam turns your iPhone into a webcam for Windows
 
-[Spanish guide](README.es.md) · [Website](https://nikoxx99.github.io/lancam/) · [OBS plugin](obs-plugin/README.md) · [Protocol](docs/protocol.md) · [Testing](docs/validation.md)
+[Spanish guide](README.es.md) · [Website](https://nikoxx99.github.io/lancam/) · [OBS plugin](obs-plugin/README.md) · [Support](https://nikoxx99.github.io/lancam/support/) · [Privacy](https://nikoxx99.github.io/lancam/privacy/) · [Protocol](docs/protocol.md) · [Testing](docs/validation.md)
 
 Use your iPhone as a low-latency camera and microphone in **OBS Studio** over local Wi-Fi. LanCam sends landscape video at up to **1080p60** and uncompressed audio straight to your PC. Record or stream in OBS, or use **OBS Virtual Camera** in Zoom, Google Meet, Microsoft Teams and Discord.
 

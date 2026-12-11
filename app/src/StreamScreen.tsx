@@ -17,7 +17,7 @@ import { PrimaryButton, RoundButton, SettingButton, ShutterButton } from './comp
 import { LensBar } from './components/LensBar';
 import { Connection } from './components/StatusPill';
 import { StreamOptions, type Panel } from './components/StreamOptions';
-import { LanguagePicker, micName, streamError, useLanguage } from './language';
+import { LanguageAndPrivacy, micName, streamError, useLanguage } from './language';
 import { defaultCamera, lensOptions } from './lenses';
 import { color, radius, size, space, type, useLayout } from './theme';
 import { useStream } from './useStream';
@@ -72,7 +72,7 @@ export function StreamScreen() {
             ) : (
               <PrimaryButton icon="refresh" label={t.retry} onPress={retry} />
             )}
-            <LanguagePicker />
+            <LanguageAndPrivacy />
           </>
         ) : (
           <ActivityIndicator color={color.accent} />
