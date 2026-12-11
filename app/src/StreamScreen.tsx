@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEvent, useEventListener } from 'expo';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import {
   CameraPreview,
@@ -148,17 +148,17 @@ export function StreamScreen() {
 
   const notices = (
     <>
-      {error ? <Notice glass={layout.landscape} icon="alert-circle" tone={color.live} text={error} /> : null}
+      {error ? <Notice glass icon="alert-circle" tone={color.live} text={error} /> : null}
       {hot ? (
         <Notice
-          glass={layout.landscape}
+          glass
           icon="thermometer-outline"
           tone={color.warn}
           text="El iPhone está caliente. Baja a 1080p · 30 o quítale la funda."
         />
       ) : null}
       {throttled ? (
-        <Notice glass={layout.landscape} icon="speedometer-outline" tone={color.warn} text="Wi-Fi lento: bajé la calidad para no atrasarme." />
+        <Notice glass icon="speedometer-outline" tone={color.warn} text="Wi-Fi lento: bajé la calidad para no atrasarme." />
       ) : null}
     </>
   );
@@ -167,7 +167,7 @@ export function StreamScreen() {
   const lensBar = <LensBar options={lenses} value={settings.cameraId} onChange={(cameraId) => change({ cameraId })} />;
   const qualityPill = (
     <SettingPill
-      glass={layout.landscape}
+      glass
       icon="film-outline"
       label="Calidad"
       value={quality.label}
@@ -176,7 +176,7 @@ export function StreamScreen() {
   );
   const micPill = (
     <SettingPill
-      glass={layout.landscape}
+      glass
       icon={microphone ? micIcon(microphone) : 'mic-outline'}
       label="Micrófono"
       value={microphone?.name ?? 'Automático'}
@@ -316,45 +316,45 @@ type LayoutProps = {
   onHelp: () => void;
 };
 
-/** Portrait: framed 16:9 viewfinder on top, connection in the middle, camera controls at thumb reach. */
+/** Portrait, like the iOS camera: the image fills the screen and the interface floats over it. */
 function Portrait(props: LayoutProps & { metrics: string | null; detail: string | null; address: string | null }) {
   const { insets } = useLayout();
   return (
-    <View style={[styles.flex, { paddingTop: insets.top }]}>
-      <ScrollView style={styles.flex} contentContainerStyle={styles.stage} showsVerticalScrollIndicator={false}>
-      <View style={styles.frame}>
-        {props.viewfinder}
-        <View style={styles.overlayTop} pointerEvents="none">
+    <View style={styles.flex}>
+      <View style={StyleSheet.absoluteFill}>{props.viewfinder}</View>
+
+      <View style={[styles.portraitTop, { paddingTop: insets.top + space.sm }]} pointerEvents="box-none">
+        <View style={styles.portraitTopRow} pointerEvents="none">
           <StatusPill state={props.live} />
           {props.metrics ? <GlassTag>{props.metrics}</GlassTag> : null}
         </View>
-      </View>
-
-      <View style={styles.info}>
-        <Text style={[type.title, styles.centerText]}>{props.title}</Text>
-        {props.detail ? <Text style={[type.callout, styles.centerText]}>{props.detail}</Text> : null}
-        {props.address ? (
-          <Pressable onPress={props.onHelp} style={styles.addressChip} accessibilityRole="button">
-            <Ionicons name="wifi" size={14} color={color.textSecondary} />
-            <Text style={type.mono} selectable>
+        <Pressable
+          onPress={props.onHelp}
+          disabled={!props.address}
+          accessibilityRole={props.address ? 'button' : undefined}
+          style={styles.glassCard}
+        >
+          <Text style={type.headline}>{props.title}</Text>
+          {props.detail ? <Text style={[type.footnote, { color: color.textSecondary }]}>{props.detail}</Text> : null}
+          {props.address ? (
+            <Text style={[type.metric, { color: color.textSecondary }]} selectable>
               {props.address}
             </Text>
-          </Pressable>
-        ) : null}
+          ) : null}
+        </Pressable>
         {props.notices}
       </View>
-      </ScrollView>
 
-      <View style={[styles.dock, { paddingBottom: insets.bottom + space.md }]}>
+      <View style={[styles.portraitDock, { paddingBottom: insets.bottom + space.md }]} pointerEvents="box-none">
         {props.lensBar}
         <View style={styles.pills}>
           {props.qualityPill}
           {props.micPill}
         </View>
         <View style={styles.shutterRow}>
-          <RoundButton icon="moon-outline" label="Atenuar" onPress={props.onDim} />
+          <RoundButton glass showLabel={false} icon="moon-outline" label="Atenuar" onPress={props.onDim} />
           <ShutterButton active={!props.paused} onPress={props.onShutter} />
-          <RoundButton icon="help-circle-outline" label="Conectar" onPress={props.onHelp} />
+          <RoundButton glass showLabel={false} icon="help-circle-outline" label="Conectar" onPress={props.onHelp} />
         </View>
       </View>
     </View>
@@ -491,49 +491,9 @@ const styles = StyleSheet.create({
   viewfinder: { flex: 1, backgroundColor: '#0A0A0B', overflow: 'hidden' },
 
   // Portrait
-  stage: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    paddingHorizontal: space.md,
-    paddingVertical: space.lg,
-    gap: space.xl,
-  },
-  frame: {
-    width: '100%',
-    maxWidth: 720,
-    alignSelf: 'center',
-    aspectRatio: 16 / 9,
-    borderRadius: radius.xl,
-    overflow: 'hidden',
-    backgroundColor: '#0A0A0B',
-  },
-  overlayTop: {
-    position: 'absolute',
-    top: space.md,
-    left: space.md,
-    right: space.md,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  info: {
-    alignItems: 'center',
-    paddingHorizontal: space.lg,
-    gap: space.sm,
-    width: '100%',
-    maxWidth: 520,
-    alignSelf: 'center',
-  },
-  addressChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
-    marginTop: space.sm,
-    height: 36,
-    paddingHorizontal: space.md,
-    borderRadius: radius.md,
-    backgroundColor: color.surface,
-  },
-  dock: { gap: space.md, paddingTop: space.sm, paddingHorizontal: space.lg },
+  portraitTop: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: space.md, gap: space.sm },
+  portraitTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  portraitDock: { position: 'absolute', left: 0, right: 0, bottom: 0, gap: space.md, paddingHorizontal: space.lg },
   pills: { flexDirection: 'row', justifyContent: 'center', gap: space.sm, flexWrap: 'wrap' },
   shutterRow: {
     flexDirection: 'row',
