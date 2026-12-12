@@ -23,6 +23,7 @@ GITHUB_PRIVACY = "https://docs.github.com/{}/site-policy/privacy-policies/github
 ROUTES = ("", "privacy/", "support/")
 
 APP_VERSION = "0.3.0"
+APP_STORE = "https://apps.apple.com/app/id6845757335"
 PLUGIN_VERSION = "0.2.0"
 TAG = f"obs-v{PLUGIN_VERSION}"
 RELEASE = f"{REPO}/releases/tag/{TAG}"
@@ -42,8 +43,8 @@ COPY = {
         "path": "",
         "title": "iPhone webcam for OBS Studio on Windows | LanCam",
         "description": (
-            "Use your iPhone as a webcam and microphone in OBS Studio over Wi-Fi. Download the Windows x64 plugin "
-            "and set up video calls with OBS Virtual Camera."
+            "Use your iPhone or iPad as a webcam and microphone over Wi-Fi. Get LanCam free on the App Store "
+            "and download the OBS Studio plugin for Windows."
         ),
         "og_locale": "en_US",
         "image_alt": "LanCam for iPhone, Windows and OBS Studio",
@@ -54,15 +55,14 @@ COPY = {
         "nav_lang": "Español",
         "h1": "Use your iPhone as a webcam for Windows",
         "lede": (
-            "The LanCam iPhone app sends video and audio to OBS Studio over Wi-Fi. "
-            "Stream in 1080p at up to 60 fps on supported cameras."
+            "Stream video and audio from your iPhone or iPad to OBS Studio over Wi-Fi. "
+            "LanCam is free and supports up to 1080p at 60 fps."
         ),
+        "app_store": "Download LanCam on the App Store",
         "cta_primary": "Download OBS plugin",
         "cta_secondary": "Setup guide",
         "download_note": "Windows x64 · OBS Studio 32+ · Unsigned EXE",
         "release": "Release notes and SHA-256",
-        "build_anchor": "#build-the-iphone-app",
-        "guide": "iPhone build guide",
         "live": "Live",
         "you": "You",
         "lens_h": "Frame the room or fill the screen",
@@ -107,10 +107,10 @@ COPY = {
                 ),
             ),
             (
-                "Prepare your iPhone",
+                "Install LanCam",
                 (
-                    f"On iOS 17 or later, install LanCam {APP_VERSION} through TestFlight with an invitation or "
-                    "build it from source. Allow camera, microphone and local network access. "
+                    "Download LanCam from the App Store on your iPhone or iPad with iOS 17 or iPadOS 17 or later. "
+                    "Allow camera, microphone and local network access. "
                     "English is the default. Tap the connection status to switch to Spanish."
                 ),
             ),
@@ -272,8 +272,8 @@ COPY = {
             "title": "Support for iPhone and OBS Studio on Windows | LanCam",
             "h1": "LanCam support",
             "description": (
-                "Use LanCam on an iPhone with iOS 17 or later and the LanCam plugin for OBS Studio 32 or later "
-                "on Windows 10 or 11 (x64)."
+                "You need an iPhone or iPad with iOS 17 or iPadOS 17 or later, and the LanCam plugin for "
+                "OBS Studio 32 or later on Windows 10 or 11 (x64)."
             ),
             "sections": [
                 (
@@ -285,7 +285,10 @@ COPY = {
                             "on the iPhone and keep LanCam open."
                         ),
                     ],
-                    [("Install the plugin and add the source", "../#setup")],
+                    [
+                        ("Download LanCam on the App Store", APP_STORE),
+                        ("Install the plugin and add the source", "../#setup"),
+                    ],
                 ),
                 (
                     "Test video and audio",
@@ -325,8 +328,8 @@ COPY = {
         "path": "es/",
         "title": "Tu iPhone como webcam en OBS Studio para Windows | LanCam",
         "description": (
-            "Usa tu iPhone como cámara web y micrófono en OBS Studio por Wi-Fi. Descarga el plugin para "
-            "Windows x64 y configura la cámara virtual de OBS para tus llamadas."
+            "Usa tu iPhone o iPad como cámara web y micrófono por Wi-Fi. Descarga gratis LanCam en la App Store "
+            "y el plugin de OBS Studio para Windows."
         ),
         "og_locale": "es_CO",
         "image_alt": "LanCam para iPhone, Windows y OBS Studio",
@@ -337,15 +340,14 @@ COPY = {
         "nav_lang": "English",
         "h1": "Usa tu iPhone como webcam en Windows",
         "lede": (
-            "La app LanCam para iPhone envía video y audio a OBS Studio por Wi-Fi. "
-            "Transmite hasta en 1080p a 60 fps con cámaras compatibles."
+            "Transmite video y audio de tu iPhone o iPad a OBS Studio por Wi-Fi. "
+            "LanCam es gratis y admite hasta 1080p a 60 fps."
         ),
+        "app_store": "Descargar LanCam en la App Store",
         "cta_primary": "Descargar plugin OBS",
-        "cta_secondary": "Cómo instalarlo",
+        "cta_secondary": "Guía de instalación",
         "download_note": "Windows x64 · OBS Studio 32+ · EXE sin firma",
         "release": "Notas de la versión y SHA-256",
-        "build_anchor": "#compila-la-app-para-iphone",
-        "guide": "Guía para compilar la app",
         "live": "En vivo",
         "you": "Tú",
         "lens_h": "Del plano general al primer plano",
@@ -390,10 +392,10 @@ COPY = {
                 ),
             ),
             (
-                "Prepara tu iPhone",
+                "Instala LanCam",
                 (
-                    f"En iOS 17 o superior, instala LanCam {APP_VERSION} con una invitación de TestFlight o compila "
-                    "la app. Permite el acceso a la cámara, al micrófono y a la red local. "
+                    "Descarga LanCam en la App Store desde tu iPhone o iPad con iOS 17 o iPadOS 17 en adelante. "
+                    "Permite el acceso a la cámara, al micrófono y a la red local. "
                     "La app abre en inglés. Toca el estado de conexión para cambiar a español."
                 ),
             ),
@@ -559,7 +561,7 @@ COPY = {
             "title": "Soporte para iPhone y OBS Studio en Windows | LanCam",
             "h1": "Soporte de LanCam",
             "description": (
-                "Usa LanCam en un iPhone con iOS 17 o superior y el plugin de LanCam para OBS Studio 32 "
+                "Necesitas un iPhone o iPad con iOS 17 o iPadOS 17 en adelante y el plugin de LanCam para OBS Studio 32 "
                 "o superior en Windows 10 u 11 (x64)."
             ),
             "sections": [
@@ -572,7 +574,10 @@ COPY = {
                             "y a la red local en el iPhone y deja LanCam abierta."
                         ),
                     ],
-                    [("Instala el plugin y agrega la fuente", "../#setup")],
+                    [
+                        ("Descargar LanCam en la App Store", APP_STORE),
+                        ("Instala el plugin y agrega la fuente", "../#setup"),
+                    ],
                 ),
                 (
                     "Prueba de video y audio",
@@ -663,7 +668,8 @@ def products_and_guide(c: dict, url: str) -> list[dict]:
             **software,
             "@id": BASE + "#ios",
             "name": "LanCam",
-            "operatingSystem": "iOS 17+",
+            "operatingSystem": ["iOS 17+", "iPadOS 17+"],
+            "downloadUrl": APP_STORE,
             "softwareVersion": APP_VERSION,
             "inLanguage": ["en", "es"],
             "image": BASE + "icon-512.png",
@@ -706,9 +712,7 @@ def products_and_guide(c: dict, url: str) -> list[dict]:
     ]
 
 
-def landing(c: dict, readme: str) -> str:
-    guide = readme + c["build_anchor"]
-
+def landing(c: dict) -> str:
     def chips(items: list[str]) -> str:
         return "".join(f'<span class="chip">{esc(x)}</span>' for x in items)
 
@@ -722,7 +726,7 @@ def landing(c: dict, readme: str) -> str:
     )
     links = {
         "plugin": f'<a href="{INSTALLER}">EXE</a> · <a href="{ZIP}">ZIP</a> · <a href="{RELEASE}">SHA-256</a>',
-        "ios": f'<a href="{guide}">{esc(c["guide"])}</a>',
+        "ios": f'<a href="{APP_STORE}">{esc(c["app_store"])}</a>',
         "connect": f'<a href="#discovery">{esc(c["faq"][0][1])}</a>',
     }
     steps = "".join(
@@ -743,11 +747,12 @@ def landing(c: dict, readme: str) -> str:
       <h1>{esc(c["h1"])}</h1>
       <p class="lede">{esc(c["lede"])}</p>
       <div class="actions">
+        <a href="{APP_STORE}"><img src="app-store.svg" width="144" height="48" alt="{esc(c["app_store"])}"></a>
         <a class="btn btn-primary" href="{INSTALLER}" aria-describedby="download-info">{DOWNLOAD_ICON}{esc(c["cta_primary"])}</a>
-        <a class="btn btn-secondary" href="#setup">{esc(c["cta_secondary"])}</a>
       </div>
       <p class="download" id="download-info">{esc(c["download_note"])}<br>
-        <a href="{RELEASE}">v{PLUGIN_VERSION} · {esc(c["release"])}</a> · <a href="{ZIP}">ZIP</a>
+        <a href="#setup">{esc(c["cta_secondary"])}</a> ·
+        <a href="{RELEASE}" title="{esc(c["release"])}">v{PLUGIN_VERSION} · SHA-256</a> · <a href="{ZIP}">ZIP</a>
       </p>
       <div class="stage" aria-hidden="true">
         <div class="phone landscape"><div class="screen scene"><span class="pill"><i></i>{esc(c["live"])}</span>{scene}</div></div>
@@ -919,7 +924,7 @@ def page(c: dict, route: str) -> str:
 </header>
 
 <main id="content">
-{document(c, route) if route else landing(c, readme)}
+{document(c, route) if route else landing(c)}
 </main>
 
 <footer>

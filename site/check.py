@@ -7,6 +7,7 @@ from urllib.parse import unquote, urljoin, urlsplit
 from xml.etree import ElementTree
 
 from build import (
+    APP_STORE,
     APP_VERSION,
     BASE,
     COPY,
@@ -25,6 +26,8 @@ class Page(HTMLParser):
         super().__init__()
         self.ids = set()
         self.links = []
+        self.badges = []
+        self.href = None
         self.alternates = {}
         self.footer_links = []
         self.in_footer = False
@@ -43,6 +46,10 @@ class Page(HTMLParser):
             self.canonical.append(data["href"])
         if tag == "footer":
             self.in_footer = True
+        if tag == "a":
+            self.href = data.get("href")
+        if tag == "img" and data.get("src") == "app-store.svg":
+            self.badges.append((self.href, data["alt"]))
         if tag == "a" and self.in_footer:
             self.footer_links.append(data["href"])
         if tag == "a" and "hreflang" in data:
@@ -52,6 +59,8 @@ class Page(HTMLParser):
                 self.links.append(data[key])
 
     def handle_endtag(self, tag):
+        if tag == "a":
+            self.href = None
         if tag == "footer":
             self.in_footer = False
 
@@ -114,6 +123,7 @@ def check():
             assert graph == [webpage] and ISSUES in page.links
             assert "contact" in page.ids and "hasPart" not in webpage
             if route == "support/":
+                assert APP_STORE in page.links, url
                 assert webpage["@type"] == "ContactPage"
                 assert webpage["mainEntity"]["url"] == ISSUES
                 assert {home + "#setup", home + "#faq"}.issubset(
@@ -123,6 +133,10 @@ def check():
                 assert webpage["@type"] == "WebPage"
             continue
         assert {INSTALLER, ZIP}.issubset(page.links)
+        assert page.badges == [(APP_STORE, c["app_store"])], url
+        assert page.links.count(APP_STORE) >= 2 and "TestFlight" not in source, url
+        app = next(item for item in graph if item.get("@id") == BASE + "#ios")
+        assert app["downloadUrl"] == APP_STORE, url
         assert webpage["hasPart"]["@id"] == url + "#setup"
         product = next(item for item in graph if item.get("@id") == BASE + "#plugin")
         assert set(product["downloadUrl"]) == {INSTALLER, ZIP}
@@ -135,8 +149,13 @@ def check():
         ROOT / "desktop/README.md",
     ]:
         base = f"{REPO}/blob/main/{path.relative_to(ROOT).as_posix()}"
+        content = read(path)
+        if path.parent in (ROOT, ROOT / "obs-plugin"):
+            assert f"app-store.svg)]({APP_STORE})" in content, path
+        elif path.parent == OUT:
+            assert APP_STORE in content and "TestFlight" not in content, path
         links.update(
-            urljoin(base, href) for href in re.findall(r"\]\(([^)\s]+)\)", read(path))
+            urljoin(base, href) for href in re.findall(r"\]\(([^)\s]+)\)", content)
         )
     for href in sorted(links):
         link = urlsplit(href)

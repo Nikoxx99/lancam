@@ -4,7 +4,7 @@
 
 ## Requirements and downloads
 
-- [LanCam for iPhone](https://nikoxx99.github.io/lancam/#ios) requires iOS 17 or later. Version 0.3.0 defaults to English. Tap the connection status to select Spanish. Installation requires a TestFlight invitation or a signed build from source.
+- [Download LanCam free on the App Store](https://apps.apple.com/app/id6845757335) for iPhone or iPad with iOS 17 or iPadOS 17 or later. The app defaults to English. Tap the connection status to select Spanish.
 - [OBS plugin 0.2.0](https://github.com/Nikoxx99/lancam/releases/tag/obs-v0.2.0) requires OBS Studio 32+ on Windows x64. Check the SHA-256 in the release notes before installing.
 - [Unsigned Windows x64 installer](https://github.com/Nikoxx99/lancam/releases/download/obs-v0.2.0/lancam-obs-windows-x64.exe)
 - [Windows x64 ZIP with install.ps1](https://github.com/Nikoxx99/lancam/releases/download/obs-v0.2.0/lancam-obs-windows-x64.zip)

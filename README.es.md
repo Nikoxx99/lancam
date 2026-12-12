@@ -11,14 +11,16 @@
 
 Usa la cámara y el micrófono de tu iPhone en **OBS Studio** con baja latencia por la red Wi-Fi local. LanCam envía video horizontal de hasta **1080p a 60 fps** y audio sin comprimir directamente a tu PC. Graba o transmite en OBS, o usa **OBS Virtual Camera** en Zoom, Google Meet, Microsoft Teams y Discord.
 
-**[Descargar el instalador para Windows x64](https://github.com/Nikoxx99/lancam/releases/download/obs-v0.2.0/lancam-obs-windows-x64.exe)** · [Descargar ZIP](https://github.com/Nikoxx99/lancam/releases/download/obs-v0.2.0/lancam-obs-windows-x64.zip) · [Novedades del plugin 0.2.0 y SHA-256](https://github.com/Nikoxx99/lancam/releases/tag/obs-v0.2.0)
+Instala LanCam en tu iPhone o iPad y el plugin de OBS en tu PC con Windows. Ambos son gratis y de código abierto bajo la [licencia MIT](LICENSE).
 
-Las descargas instalan el plugin de OBS. También necesitas la **app LanCam 0.3.0 para iPhone**. Puedes instalarla con una invitación de TestFlight o [compilar tu propia versión para iOS](#compila-la-app-para-iphone). LanCam es gratis y de código abierto bajo la [licencia MIT](LICENSE).
+[![Descargar LanCam en la App Store](docs/es/app-store.svg)](https://apps.apple.com/app/id6845757335)
+
+**[Descargar el plugin de OBS para Windows x64](https://github.com/Nikoxx99/lancam/releases/download/obs-v0.2.0/lancam-obs-windows-x64.exe)** · [Descargar ZIP](https://github.com/Nikoxx99/lancam/releases/download/obs-v0.2.0/lancam-obs-windows-x64.zip) · [Novedades del plugin 0.2.0 y SHA-256](https://github.com/Nikoxx99/lancam/releases/tag/obs-v0.2.0)
 
 ## Conecta tu iPhone a OBS
 
 - **PC con Windows** — Windows 10 u 11 x64 con [OBS Studio](https://obsproject.com/) 32 o posterior. El plugin usa las bibliotecas de FFmpeg que trae OBS. No necesitas instalar Python.
-- **iPhone** — iOS 17 o posterior. Abre LanCam y permite el acceso a la cámara, el micrófono y la red local. La app abre en inglés por defecto. Cambia a español desde la pantalla de permisos o al tocar el estado de la conexión. LanCam recuerda tu elección.
+- **iPhone o iPad** — iOS 17 o iPadOS 17 en adelante. Abre LanCam y permite el acceso a la cámara, el micrófono y la red local. La app abre en inglés por defecto. Cambia a español desde la pantalla de permisos o al tocar el estado de la conexión. LanCam recuerda tu elección.
 - **Red** — Conecta ambos equipos a la misma red local de confianza. El PC puede usar Ethernet. LanCam transmite directamente por TCP sin cifrado ni emparejamiento. Cualquier equipo que tenga acceso al puerto del iPhone puede tomar el control de la conexión.
 
 1. Cierra OBS. El instalador viene sin firma digital. Compara el resultado de `Get-FileHash .\lancam-obs-windows-x64.exe -Algorithm SHA256` con el hash publicado. Ejecuta el EXE, que abre en inglés, elige **Español** y pulsa **Instalar** o **Actualizar**. Si prefieres el ZIP, verifica su hash, descomprímelo y ejecuta `.\install.ps1` en PowerShell desde la carpeta extraída.
