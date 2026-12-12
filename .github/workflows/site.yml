@@ -25,3 +25,19 @@ jobs:
           python3 site/build.py
           git diff --exit-code -- docs/
           python3 site/check.py
+      - name: Capture both download pages for review
+        run: |
+          mkdir screenshots
+          for lang in en es; do
+            page=docs/index.html
+            if [ "$lang" = es ]; then page=docs/es/index.html; fi
+            for size in 390,844 1920,1080; do
+              google-chrome --headless --hide-scrollbars --window-size="$size" \
+                --screenshot="screenshots/$lang-${size%,*}.png" "file://$PWD/$page"
+            done
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: download-pages
+          path: screenshots/*.png
+          if-no-files-found: error

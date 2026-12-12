@@ -94,7 +94,7 @@ jobs:
           "@
           }
           $notes = @"
-          Use your iPhone as a **1080p webcam and microphone over Wi-Fi** in OBS Studio 32 or later on Windows 10 or 11 (x64). You need the LanCam app on an iPhone running iOS 17 or later.
+          Use your iPhone or iPad as a **1080p webcam and microphone over Wi-Fi** in OBS Studio 32 or later on Windows 10 or 11 (x64). [Download LanCam free on the App Store](https://apps.apple.com/app/id6845757335) for iOS 17 or iPadOS 17 or later.
 
           [Download the Windows installer]($download/lancam-obs-windows-x64.exe) · [ZIP]($download/lancam-obs-windows-x64.zip) · [Setup guide](https://nikoxx99.github.io/lancam/) · [Español](#español)
 
@@ -108,7 +108,7 @@ jobs:
 
           ## Español
 
-          Usa tu iPhone como **webcam 1080p y micrófono por Wi-Fi** en OBS Studio 32 o posterior para Windows 10 u 11 de 64 bits. Necesitas la app LanCam en un iPhone con iOS 17 o posterior.
+          Usa tu iPhone o iPad como **webcam 1080p y micrófono por Wi-Fi** en OBS Studio 32 o posterior para Windows 10 u 11 de 64 bits. [Descarga gratis LanCam en la App Store](https://apps.apple.com/app/id6845757335) para iOS 17 o iPadOS 17 en adelante.
 
           [Descargar el instalador para Windows]($download/lancam-obs-windows-x64.exe) · [ZIP]($download/lancam-obs-windows-x64.zip) · [Guía de instalación](https://nikoxx99.github.io/lancam/es/)
 

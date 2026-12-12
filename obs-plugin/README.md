@@ -4,7 +4,9 @@
 
 LanCam adds **iPhone (LanCam)** to OBS Studio. Stream video up to **1080p at 60 fps** and microphone audio from your iPhone over Wi-Fi. The plugin finds your phone with Bonjour, decodes H.264 with the FFmpeg libraries included in OBS and sends audio to the OBS mixer. Everything runs on your local network. The plugin works without Python.
 
-You need **OBS Studio 32 or later on Windows 10 or 11 (x64)** and the [LanCam app](../README.md#build-the-iphone-app) on an iPhone running iOS 17 or later. Get the app through a TestFlight invitation or build it yourself. Available resolutions and frame rates depend on the lens.
+You need **OBS Studio 32 or later on Windows 10 or 11 (x64)** and the free LanCam app on an iPhone or iPad running iOS 17 or iPadOS 17 or later. Available resolutions and frame rates depend on the lens.
+
+[![Download LanCam on the App Store](../docs/app-store.svg)](https://apps.apple.com/app/id6845757335)
 
 ## Install or update
 

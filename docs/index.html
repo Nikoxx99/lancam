@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>iPhone webcam for OBS Studio on Windows | LanCam</title>
-<meta name="description" content="Use your iPhone as a webcam and microphone in OBS Studio over Wi-Fi. Download the Windows x64 plugin and set up video calls with OBS Virtual Camera.">
+<meta name="description" content="Use your iPhone or iPad as a webcam and microphone over Wi-Fi. Get LanCam free on the App Store and download the OBS Studio plugin for Windows.">
 <link rel="canonical" href="https://nikoxx99.github.io/lancam/">
 <link rel="alternate" hreflang="en" href="https://nikoxx99.github.io/lancam/">
 <link rel="alternate" hreflang="es" href="https://nikoxx99.github.io/lancam/es/">
@@ -14,7 +14,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="LanCam">
 <meta property="og:title" content="iPhone webcam for OBS Studio on Windows | LanCam">
-<meta property="og:description" content="Use your iPhone as a webcam and microphone in OBS Studio over Wi-Fi. Download the Windows x64 plugin and set up video calls with OBS Virtual Camera.">
+<meta property="og:description" content="Use your iPhone or iPad as a webcam and microphone over Wi-Fi. Get LanCam free on the App Store and download the OBS Studio plugin for Windows.">
 <meta property="og:url" content="https://nikoxx99.github.io/lancam/">
 <meta property="og:image" content="https://nikoxx99.github.io/lancam/og.png">
 <meta property="og:image:width" content="1280">
@@ -24,7 +24,7 @@
 <meta property="og:locale:alternate" content="es_CO">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="iPhone webcam for OBS Studio on Windows | LanCam">
-<meta name="twitter:description" content="Use your iPhone as a webcam and microphone in OBS Studio over Wi-Fi. Download the Windows x64 plugin and set up video calls with OBS Virtual Camera.">
+<meta name="twitter:description" content="Use your iPhone or iPad as a webcam and microphone over Wi-Fi. Get LanCam free on the App Store and download the OBS Studio plugin for Windows.">
 <meta name="twitter:image" content="https://nikoxx99.github.io/lancam/og.png">
 <meta name="twitter:image:alt" content="LanCam for iPhone, Windows and OBS Studio">
 <link rel="help" href="support/">
@@ -32,7 +32,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="site.css?v=ddbdec3594">
+<link rel="stylesheet" href="site.css?v=5feac45874">
 <script type="application/ld+json">
 {
  "@context": "https://schema.org",
@@ -42,7 +42,7 @@
    "@id": "https://nikoxx99.github.io/lancam/",
    "name": "iPhone webcam for OBS Studio on Windows | LanCam",
    "url": "https://nikoxx99.github.io/lancam/",
-   "description": "Use your iPhone as a webcam and microphone in OBS Studio over Wi-Fi. Download the Windows x64 plugin and set up video calls with OBS Virtual Camera.",
+   "description": "Use your iPhone or iPad as a webcam and microphone over Wi-Fi. Get LanCam free on the App Store and download the OBS Studio plugin for Windows.",
    "inLanguage": "en",
    "image": "https://nikoxx99.github.io/lancam/og.png",
    "about": [
@@ -69,7 +69,11 @@
    },
    "@id": "https://nikoxx99.github.io/lancam/#ios",
    "name": "LanCam",
-   "operatingSystem": "iOS 17+",
+   "operatingSystem": [
+    "iOS 17+",
+    "iPadOS 17+"
+   ],
+   "downloadUrl": "https://apps.apple.com/app/id6845757335",
    "softwareVersion": "0.3.0",
    "inLanguage": [
     "en",
@@ -134,8 +138,8 @@
     },
     {
      "@type": "HowToStep",
-     "name": "Prepare your iPhone",
-     "text": "On iOS 17 or later, install LanCam 0.3.0 through TestFlight with an invitation or build it from source. Allow camera, microphone and local network access. English is the default. Tap the connection status to switch to Spanish.",
+     "name": "Install LanCam",
+     "text": "Download LanCam from the App Store on your iPhone or iPad with iOS 17 or iPadOS 17 or later. Allow camera, microphone and local network access. English is the default. Tap the connection status to switch to Spanish.",
      "url": "https://nikoxx99.github.io/lancam/#ios"
     },
     {
@@ -169,13 +173,14 @@
   <section class="hero">
     <div class="wrap">
       <h1>Use your iPhone as a webcam for Windows</h1>
-      <p class="lede">The LanCam iPhone app sends video and audio to OBS Studio over Wi-Fi. Stream in 1080p at up to 60 fps on supported cameras.</p>
+      <p class="lede">Stream video and audio from your iPhone or iPad to OBS Studio over Wi-Fi. LanCam is free and supports up to 1080p at 60 fps.</p>
       <div class="actions">
+        <a href="https://apps.apple.com/app/id6845757335"><img src="app-store.svg" width="144" height="48" alt="Download LanCam on the App Store"></a>
         <a class="btn btn-primary" href="https://github.com/Nikoxx99/lancam/releases/download/obs-v0.2.0/lancam-obs-windows-x64.exe" aria-describedby="download-info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Download OBS plugin</a>
-        <a class="btn btn-secondary" href="#setup">Setup guide</a>
       </div>
       <p class="download" id="download-info">Windows x64 · OBS Studio 32+ · Unsigned EXE<br>
-        <a href="https://github.com/Nikoxx99/lancam/releases/tag/obs-v0.2.0">v0.2.0 · Release notes and SHA-256</a> · <a href="https://github.com/Nikoxx99/lancam/releases/download/obs-v0.2.0/lancam-obs-windows-x64.zip">ZIP</a>
+        <a href="#setup">Setup guide</a> ·
+        <a href="https://github.com/Nikoxx99/lancam/releases/tag/obs-v0.2.0" title="Release notes and SHA-256">v0.2.0 · SHA-256</a> · <a href="https://github.com/Nikoxx99/lancam/releases/download/obs-v0.2.0/lancam-obs-windows-x64.zip">ZIP</a>
       </p>
       <div class="stage" aria-hidden="true">
         <div class="phone landscape"><div class="screen scene"><span class="pill"><i></i>Live</span><div class="plant"></div><div class="lamp"></div><div class="person"></div></div></div>
@@ -243,7 +248,7 @@
   <section class="section" id="setup">
     <div class="wrap">
       <h2>Set up LanCam in OBS Studio</h2>
-      <ol class="steps"><li class="step" id="plugin"><h3>Install the plugin</h3><p>Close OBS Studio 32+ on Windows x64. Check the unsigned LanCam 0.2.0 installer against the release SHA-256, then run it. For the ZIP, extract the files and run install.ps1.</p><div><a href="https://github.com/Nikoxx99/lancam/releases/download/obs-v0.2.0/lancam-obs-windows-x64.exe">EXE</a> · <a href="https://github.com/Nikoxx99/lancam/releases/download/obs-v0.2.0/lancam-obs-windows-x64.zip">ZIP</a> · <a href="https://github.com/Nikoxx99/lancam/releases/tag/obs-v0.2.0">SHA-256</a></div></li><li class="step" id="ios"><h3>Prepare your iPhone</h3><p>On iOS 17 or later, install LanCam 0.3.0 through TestFlight with an invitation or build it from source. Allow camera, microphone and local network access. English is the default. Tap the connection status to switch to Spanish.</p><div><a href="https://github.com/Nikoxx99/lancam/blob/main/README.md#build-the-iphone-app">iPhone build guide</a></div></li><li class="step" id="connect"><h3>Add the source</h3><p>Keep LanCam open on the same trusted network as your PC. The stream is unencrypted. Reopen OBS and choose Sources → + → iPhone (LanCam). Select your phone and check the preview and the audio meter.</p><div><a href="#discovery">OBS can’t find my iPhone</a></div></li></ol>
+      <ol class="steps"><li class="step" id="plugin"><h3>Install the plugin</h3><p>Close OBS Studio 32+ on Windows x64. Check the unsigned LanCam 0.2.0 installer against the release SHA-256, then run it. For the ZIP, extract the files and run install.ps1.</p><div><a href="https://github.com/Nikoxx99/lancam/releases/download/obs-v0.2.0/lancam-obs-windows-x64.exe">EXE</a> · <a href="https://github.com/Nikoxx99/lancam/releases/download/obs-v0.2.0/lancam-obs-windows-x64.zip">ZIP</a> · <a href="https://github.com/Nikoxx99/lancam/releases/tag/obs-v0.2.0">SHA-256</a></div></li><li class="step" id="ios"><h3>Install LanCam</h3><p>Download LanCam from the App Store on your iPhone or iPad with iOS 17 or iPadOS 17 or later. Allow camera, microphone and local network access. English is the default. Tap the connection status to switch to Spanish.</p><div><a href="https://apps.apple.com/app/id6845757335">Download LanCam on the App Store</a></div></li><li class="step" id="connect"><h3>Add the source</h3><p>Keep LanCam open on the same trusted network as your PC. The stream is unencrypted. Reopen OBS and choose Sources → + → iPhone (LanCam). Select your phone and check the preview and the audio meter.</p><div><a href="#discovery">OBS can’t find my iPhone</a></div></li></ol>
     </div>
   </section>
 

@@ -1,6 +1,6 @@
 # LanCam
 
-Convierte el iPhone o iPad en webcam y micrófono del PC con Windows por la red local, en 1080p y con latencia mínima. App gratuita para usuarios de OBS Studio, con distribución por TestFlight y envío a revisión para la App Store.
+Convierte el iPhone o iPad en webcam y micrófono del PC con Windows por la red local, en 1080p y con latencia mínima. App gratuita para usuarios de OBS Studio, disponible en la [App Store](https://apps.apple.com/app/id6845757335). TestFlight se usa para pruebas.
 
 ## Estructura
 

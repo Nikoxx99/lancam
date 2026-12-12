@@ -4,7 +4,9 @@
 
 LanCam agrega la fuente **iPhone (LanCam)** a OBS Studio. Transmite video de hasta **1080p a 60 fps** y el audio del micrófono de tu iPhone por Wi-Fi. El plugin encuentra el teléfono por Bonjour, decodifica H.264 con las bibliotecas de FFmpeg que trae OBS y envía el audio al mezclador de OBS. Todo funciona en tu red local sin necesidad de Python.
 
-Necesitas **OBS Studio 32 o posterior en Windows 10 u 11 de 64 bits** y la [app LanCam](../README.es.md#compila-la-app-para-iphone) en un iPhone con iOS 17 o posterior. Usa una invitación de TestFlight o compila la app por tu cuenta. Las resoluciones y los cuadros por segundo disponibles dependen del lente.
+Necesitas **OBS Studio 32 o posterior en Windows 10 u 11 de 64 bits** y la app gratuita LanCam en un iPhone o iPad con iOS 17 o iPadOS 17 en adelante. Las resoluciones y los cuadros por segundo disponibles dependen del lente.
+
+[![Descargar LanCam en la App Store](../docs/es/app-store.svg)](https://apps.apple.com/app/id6845757335)
 
 ## Instalar o actualizar
 
