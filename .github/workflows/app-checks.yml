@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   streaming:
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 10
     defaults:
       run:
@@ -19,8 +19,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Check the native engine against the iOS SDK
+        shell: bash
         run: |
           df -h .
+          xcodebuild -version
+          sdk=$(xcrun --sdk iphoneos --show-sdk-version)
+          echo "iOS SDK: $sdk"
+          if [[ ! "$sdk" =~ ^[0-9]+(\.[0-9]+)*$ ]] || (( ${sdk%%.*} < 27 )); then
+            echo "::error::Expected iOS SDK 27 or newer, found '$sdk'."
+            exit 1
+          fi
           cd modules/lancam-stream/ios
           xcrun --sdk iphoneos swiftc -typecheck -target arm64-apple-ios17.0 \
             Stream{Engine,Server,Packet,Queue}.swift VideoEncoder.swift AudioPCMConverter.swift
