@@ -2,7 +2,7 @@ name: iOS TestFlight
 
 # Builds the iPhone app on a GitHub macOS runner and uploads it to TestFlight.
 # Signing uses a manual Apple Distribution certificate + App Store profile stored as
-# repo secrets (see docs/ios-release.md). The build number is the workflow run number.
+# repo secrets (see AGENTS.md). The build number is the workflow run number.
 
 on:
   workflow_dispatch:
@@ -31,15 +31,24 @@ env:
 jobs:
   testflight:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    # Expo SDK 58 needs the Swift of Xcode 27 (macos-15 tops out at Xcode 26.3 and fails
-    # in expo-modules-jsi). macos-26 runners are sometimes not acquired: just re-run.
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
     defaults:
       run:
         working-directory: app
     steps:
       - uses: actions/checkout@v4
+
+      - name: Require iOS SDK 27 or newer
+        shell: bash
+        run: |
+          xcodebuild -version
+          sdk=$(xcrun --sdk iphoneos --show-sdk-version)
+          echo "iOS SDK: $sdk"
+          if [[ ! "$sdk" =~ ^[0-9]+(\.[0-9]+)*$ ]] || (( ${sdk%%.*} < 27 )); then
+            echo "::error::Expected iOS SDK 27 or newer, found '$sdk'."
+            exit 1
+          fi
 
       - uses: pnpm/action-setup@v4
         with:
@@ -50,14 +59,6 @@ jobs:
           node-version-file: app/.nvmrc
           cache: pnpm
           cache-dependency-path: app/pnpm-lock.yaml
-
-      - name: Select the newest Xcode
-        run: |
-          ls -d /Applications/Xcode*.app
-          XCODE=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)
-          sudo xcode-select -s "$XCODE"
-          xcodebuild -version
-          xcrun --sdk iphoneos --show-sdk-version
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
