@@ -22,7 +22,7 @@ ISSUES = REPO + "/issues"
 GITHUB_PRIVACY = "https://docs.github.com/{}/site-policy/privacy-policies/github-general-privacy-statement"
 ROUTES = ("", "privacy/", "support/")
 
-APP_VERSION = "0.3.0"
+APP_VERSION = "0.4.0"
 APP_STORE = "https://apps.apple.com/app/id6845757335"
 PLUGIN_VERSION = "0.2.0"
 TAG = f"obs-v{PLUGIN_VERSION}"
@@ -208,7 +208,7 @@ COPY = {
                         (
                             "LanCam uses Bonjour to announce the generic name “iPhone” and TCP port 8547 so OBS can find it. "
                             "The devices use local IP addresses to connect. Tap Live to check the connected PC’s address. "
-                            "The app uses stream statistics and the iPhone’s thermal status locally to warn you about "
+                            "The app uses stream statistics, the iPhone’s battery level and its thermal status locally to show the charge and warn you about "
                             "slow connections and overheating."
                         ),
                         (
@@ -496,8 +496,8 @@ COPY = {
                         (
                             "LanCam anuncia el nombre genérico «iPhone» y el puerto TCP 8547 por Bonjour para que OBS "
                             "lo encuentre. Los equipos se conectan con direcciones IP locales. Toca En vivo para ver la IP del PC conectado. "
-                            "La app revisa en el iPhone las estadísticas de transmisión y el estado térmico "
-                            "para avisarte si la conexión está lenta o el equipo se calienta."
+                            "La app revisa en el iPhone las estadísticas de transmisión, el nivel de batería y el estado térmico "
+                            "para mostrarte la carga y avisarte si la conexión está lenta o el equipo se calienta."
                         ),
                         (
                             "Usa solo una red de confianza. La transmisión va sin autenticación, emparejamiento ni cifrado. "

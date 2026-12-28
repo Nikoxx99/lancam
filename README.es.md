@@ -41,7 +41,7 @@ Para usar el micrófono del iPhone en la llamada, instala [VB-CABLE](https://vb-
 
 - Elige un lente trasero o cambia a la cámara frontal. Selecciona un micrófono integrado, Bluetooth, de cable o USB entre las entradas que detecte iOS. El PC siempre recibe video horizontal 16:9.
 - Empieza con **1080p a 30 fps** para llamadas. Usa **1080p a 60 fps** para escenas con movimiento si el lente lo permite, o **720p a 30 fps** para reducir el consumo de red y batería.
-- Toca el estado de la conexión para ver la dirección del PC, los fps, la tasa de video, los cuadros descartados y el estado térmico. La luna atenúa la pantalla mientras transmites. Toca la pantalla para recuperar el brillo.
+- Toca el estado de la conexión para ver la dirección del PC, los fps, la tasa de video, los cuadros descartados y el estado térmico. El nivel de batería se mantiene visible debajo, también con la pantalla atenuada. La luna atenúa la pantalla mientras transmites. Toca la pantalla para recuperar el brillo.
 - Toca el candado para evitar cambios accidentales. Mantenlo pulsado para desbloquear. **Pausar** detiene el audio y el video. Por defecto, ocultar la fuente en OBS mantiene la conexión.
 
 ## Solución de problemas

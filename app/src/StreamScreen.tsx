@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 
 import { CameraPreview } from '../modules/lancam-stream';
+import { LiveBattery } from './components/Battery';
 import { PrimaryButton, RoundButton, SettingButton, ShutterButton } from './components/Buttons';
 import { LensBar } from './components/LensBar';
 import { Connection } from './components/StatusPill';
@@ -243,6 +244,7 @@ export function StreamScreen() {
           accessibilityLabel={t.bright}
         >
           <Text style={type.footnote}>{t.back}</Text>
+          <LiveBattery />
         </Pressable>
       )}
     </View>

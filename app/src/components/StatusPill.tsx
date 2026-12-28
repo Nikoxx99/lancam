@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { LanCam, type StreamStatus } from '../../modules/lancam-stream';
 import { streamError, useLanguage } from '../language';
 import { color, radius, size, space, type } from '../theme';
+import { Battery } from './Battery';
 import { ConnectionDetails, metrics } from './StreamOptions';
 import { Notice } from './Notice';
 
@@ -73,10 +74,15 @@ export function Connection({
         <Ionicons name={locked ? 'lock-closed' : 'chevron-forward'} size={14} color={color.textSecondary} />
       </Pressable>
       {details && <ConnectionDetails close={() => setDetails(false)} paused={paused} status={status} />}
-      {live && !error && !hot && !throttled && (
-        <Text numberOfLines={1} style={[type.metric, styles.metrics]}>
-          {metrics(status, language)}
-        </Text>
+      {!paused && status && (
+        <View style={styles.metrics}>
+          <Battery status={status} />
+          {live && !error && !hot && !throttled && (
+            <Text numberOfLines={1} style={type.metric}>
+              {metrics(status, language)}
+            </Text>
+          )}
+        </View>
       )}
       {error ? (
         <Pressable accessibilityRole="button" disabled={locked} onPress={retry}>
@@ -109,6 +115,13 @@ const styles = StyleSheet.create({
     borderColor: color.glassLine,
   },
   dot: { width: space.sm, height: space.sm, borderRadius: radius.pill },
-  metrics: { paddingLeft: space.md },
+  metrics: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: space.lg,
+    rowGap: space.xs,
+    paddingLeft: space.md,
+  },
   hint: { paddingHorizontal: space.sm, color: color.text },
 });
