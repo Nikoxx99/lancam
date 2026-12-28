@@ -50,6 +50,9 @@ export type StreamStatus = {
   targetKbps: number;
   dropped: number;
   thermal: ThermalState;
+  /** Charge from 0 to 100. Missing when iOS doesn't report it. */
+  battery?: number;
+  charging?: boolean;
 };
 
 type Events = {

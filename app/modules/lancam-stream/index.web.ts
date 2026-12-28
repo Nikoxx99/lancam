@@ -36,6 +36,8 @@ function status(): StreamStatus {
     targetKbps: (current?.bitrate ?? 0) / (params.has('slow') ? 2000 : 1000),
     dropped: params.has('slow') ? 4 : 0,
     thermal: params.has('hot') ? 'serious' : 'nominal',
+    battery: Number(params.get('battery') ?? 80),
+    charging: params.has('charging'),
   };
 }
 

@@ -170,6 +170,7 @@ final class StreamEngine: NSObject {
         updateCaptureDemand()
         DispatchQueue.main.async {
           UIApplication.shared.isIdleTimerDisabled = true
+          UIDevice.current.isBatteryMonitoringEnabled = true
           self.startStatusTimer()
         }
       }
@@ -200,6 +201,7 @@ final class StreamEngine: NSObject {
     setDimmed(false)
     DispatchQueue.main.async {
       UIApplication.shared.isIdleTimerDisabled = false
+      UIDevice.current.isBatteryMonitoringEnabled = false
       self.statusTimer?.invalidate()
       self.statusTimer = nil
       self.emitStatus()
@@ -529,7 +531,19 @@ final class StreamEngine: NSObject {
     ]
     if let clientIP { body["client"] = clientIP }
     if let ip = Self.wifiAddress() { body["ip"] = ip }
-    DispatchQueue.main.async { [body] in self.onStatus?(body) }
+    DispatchQueue.main.async { [body] in
+      self.onStatus?(body.merging(Self.batteryStatus()) { current, _ in current })
+    }
+  }
+
+  /// Main thread only. Empty while iOS doesn't know the level, as in the simulator.
+  private static func batteryStatus() -> [String: Any] {
+    let device = UIDevice.current
+    guard device.batteryLevel >= 0 else { return [:] }
+    return [
+      "battery": Int((device.batteryLevel * 100).rounded()),
+      "charging": device.batteryState == .charging || device.batteryState == .full,
+    ]
   }
 
   static func wifiAddress() -> String? {

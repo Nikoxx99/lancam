@@ -41,7 +41,7 @@ To use the iPhone microphone in the call, install [VB-CABLE](https://vb-audio.co
 
 - Choose a rear lens or switch to the front camera. Pick a built-in, Bluetooth, wired or USB microphone from the inputs iOS detects. The PC always receives landscape 16:9 video.
 - Start with **1080p30** for calls. Use **1080p60** for motion on supported lenses or **720p30** to reduce network and battery use.
-- Tap the connection status for the PC address, frame rate, bitrate, dropped frames and thermal state. The moon dims the display while streaming. Tap the screen to restore it.
+- Tap the connection status for the PC address, frame rate, bitrate, dropped frames and thermal state. The battery level stays visible below it, also with the display dimmed. The moon dims the display while streaming. Tap the screen to restore it.
 - Tap the padlock to prevent accidental changes. Hold it to unlock. **Pause** stops both audio and video. Hiding a source in OBS leaves it connected by default.
 
 ## Troubleshooting
