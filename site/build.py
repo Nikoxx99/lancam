@@ -169,6 +169,8 @@ COPY = {
                 ),
             ),
         ],
+        "footer_by": " by",
+        "author_url": "https://nicodelatam.com/en/",
         "footer_made": "Free and open source under the MIT license.",
         "footer_protocol": "Protocol",
         "footer_nav": "Resources",
@@ -456,6 +458,8 @@ COPY = {
                 ),
             ),
         ],
+        "footer_by": ", de",
+        "author_url": "https://nicodelatam.com/",
         "footer_made": "Gratis y de código abierto con licencia MIT.",
         "footer_protocol": "Protocolo",
         "footer_nav": "Recursos",
@@ -929,7 +933,7 @@ def page(c: dict, route: str) -> str:
 
 <footer>
   <div class="wrap">
-    <span>LanCam · {esc(c["footer_made"])}</span>
+    <span>LanCam{esc(c["footer_by"])} <a href="{esc(c["author_url"])}" rel="author">Nicolas Echeverry</a> · {esc(c["footer_made"])}</span>
     <nav aria-label="{esc(c["footer_nav"])}">
       <a href="{home}privacy/">{esc(c["privacy"])}</a>
       <a href="{home}support/">{esc(c["support"])}</a>
